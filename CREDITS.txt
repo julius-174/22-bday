@@ -1,0 +1,46 @@
+CREDITS — 3D models used in this world
+=====================================
+
+Licensed CC BY 4.0 (credit required — keep this file and the line on the pause screen):
+- "Ferris Wheel" by kand8998 — https://sketchfab.com/3d-models/ferris-wheel-217ecd30faa54f20b03d8f0ad9ece9ee
+- "Windmill near Water" by Mr. The Rich — https://sketchfab.com/3d-models/windmill-near-water-11523012f4424ff9acc9b9a3a7d46603
+- "Lighthouse" by Troublesome. — https://sketchfab.com/3d-models/lighthouse-3a479e4262384bbb95ff4058565fa6ea
+- "UNDERPOLY: Free Hot-Air Balloons" by UNDERPOLY Project — https://sketchfab.com/3d-models/underpoly-free-hot-air-balloons-e57c211493db4b4fba6474e608a6e696
+- "Tyrannosaurus Rex skeleton" by Rigsters — https://sketchfab.com/3d-models/tyrannosaurus-rex-skeleton-77e21c4e5d65468bbe11780ae0557b95
+- "Durga Maa Idol" by kartik bhamodkar — https://sketchfab.com/3d-models/durga-maa-idol-3c02a386d2ea4083a5cb755075d3e902
+- "Realistic Ancient Temple Stone Pillar 001_ Optim" by Vijay Saini — https://sketchfab.com/3d-models/realistic-ancient-temple-stone-pillar-001--optim-61b4680412634bc9817618954351d8ac
+- "Temple Oil Lamp" by Srinuart — https://sketchfab.com/3d-models/temple-oil-lamp-0ef9fc0fa2284412aa0a96fbd88ec036
+- "Traditional Hanging Oil Lamp 3D Model" by venkatgurdge — https://sketchfab.com/3d-models/traditional-hanging-oil-lamp-3d-model-4be8c0578edd4fe099a09cf973cac6c6
+  (all licensed under https://creativecommons.org/licenses/by/4.0/ — models were compressed and trimmed for the web)
+
+CC0 (free, no credit needed, credited anyway):
+- Stylized Nature MegaKit and Medieval Village MegaKit by Quaternius — https://quaternius.com
+- "Dutch Ship (Medium)" and ground/rock/brick textures and sky — Poly Haven, https://polyhaven.com
+- Locomotive — OpenGameArt.org
+- Café furniture, props and wood/stone/velvet/leather textures — Poly Haven, https://polyhaven.com
+- Triceratops horridus — Smithsonian Institution, https://3d.si.edu
+- Museum fossil displays — Digital Atlas of Ancient Life, https://sketchfab.com/DigitalAtlasOfAncientLife
+- Museum statues, frames, clock, chandelier, bench and parquet — Poly Haven, https://polyhaven.com
+- Mandir paving and stone wall textures — Poly Haven, https://polyhaven.com
+
+Cinema
+"Table Lamp 01" by Nick Havas (https://sketchfab.com/3d-models/table-lamp-01-6c395859886f405fb065b31b3e41d680), CC BY 4.0, resized
+"Popcorn bucket" by Broccoletto (https://sketchfab.com/3d-models/popcorn-bucket-76276af669454d3585072a41056f1bcd), CC BY 4.0, simplified
+"GAP - deco object - vintage projector" by Hana Soojin E Stoffels (https://sketchfab.com/3d-models/gap-deco-object-vintage-projector-d6ed3f8ad84b47b5867e2addc3ccf586), CC BY 4.0, simplified
+Quatrefoil Jacquard Fabric texture: Poly Haven, CC0
+Yellowtail font by Astigmatic, Apache License 2.0
+
+Club
+"Pioneer Cdj 3000" by MaxTht (https://sketchfab.com/3d-models/pioneer-cdj-3000-7a33aaa799044e0db082f3b2b038c328), CC BY 4.0
+"PA concert speaker - clean" by cabriocat (https://sketchfab.com/3d-models/pa-concert-speaker-clean-b6d18dc5a9ae49aa872b5d2af72da659), CC BY 4.0, recoloured
+"Bar with bottles" by windupbird (https://sketchfab.com/3d-models/bar-with-bottles-acdb303e9849401f95a973469e0310c3), CC BY 4.0, simplified and relit
+"Bar Glasses" by Saandy (https://sketchfab.com/3d-models/bar-glasses-c466971661f04251b159319b7dcc50a5), CC BY 4.0, new glass and drinks
+"Moving Head Beam (high Poly)" by Lord Henry (https://sketchfab.com/3d-models/moving-head-beam-high-poly-ce283a1277bb4e98bd29b157075e003f), CC BY 4.0, simplified
+"Bar stool" by Zhmyhers (https://sketchfab.com/3d-models/bar-stool-e319d61521a64d1c91d77552ce5f5047), CC BY 4.0, recoloured, cushion added
+Caveat font: The Caveat Project Authors, SIL Open Font License 1.1
+
+Balcony and finale
+"Water lily" by Mariia Melnik (https://sketchfab.com/3d-models/water-lily-04dd636204cd4b0db45a4fc82efa4385), CC BY 4.0, resized
+"Gentle waterfall noise" by zenosounds, Freesound 877724 (https://freesound.org/s/877724/), shortened and looped [CHECK THE LICENCE ON THAT PAGE AND WRITE IT HERE]
+Rock Face 01, Rock Moss Set 01, Fern 02: Poly Haven, CC0
+Suhani's model made with Avaturn (https://avaturn.me); moves from Mixamo (Adobe)

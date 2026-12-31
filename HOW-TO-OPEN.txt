@@ -1,0 +1,11 @@
+HOW TO OPEN IT
+
+On GitHub Pages: upload everything in this folder to a repository, then turn on
+Settings > Pages (branch: main, folder: / root). Open the link it gives you.
+
+On your own laptop (double-clicking index.html will NOT work, browsers block
+loading the textures and music that way). Pick one:
+  - VS Code: install the "Live Server" extension, right-click index.html > Open with Live Server
+  - Python: open a terminal in this folder and run   python -m http.server   then open http://localhost:8000
+
+What to edit: content.js (your photos, notes, music, letter). Look/speed settings: js/settings.js
