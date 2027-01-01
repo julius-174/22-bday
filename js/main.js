@@ -40,14 +40,17 @@ camera.rotation.order = 'YXZ';
 // the final "film look": cool shadows, warm highlights, a little more colour, soft vignette and grain
 const GradeShader = {
   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
-              uAmt: { value: SETTINGS.colorGrade }, uVig: { value: SETTINGS.vignette }, uGrain: { value: SETTINGS.grain } },
+              uAmt: { value: SETTINGS.colorGrade }, uVig: { value: SETTINGS.vignette }, uGrain: { value: SETTINGS.grain }, uSharp: { value: 0.15 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `
     ${CLEAN}
-    uniform sampler2D tDiffuse; uniform float uTime; uniform vec2 uRes; uniform float uAmt; uniform float uVig; uniform float uGrain; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float uTime; uniform vec2 uRes; uniform float uAmt; uniform float uVig; uniform float uGrain; uniform float uSharp; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main(){
       vec3 c = clean(texture2D(tDiffuse, vUv).rgb);
+      // a little crispness; it can't go brighter or darker than what is right next to it, so there are no outlines
+      vec2 px = 1.0 / uRes; vec3 a1 = clean(texture2D(tDiffuse, vUv + vec2(px.x, 0.)).rgb), a2 = clean(texture2D(tDiffuse, vUv - vec2(px.x, 0.)).rgb), a3 = clean(texture2D(tDiffuse, vUv + vec2(0., px.y)).rgb), a4 = clean(texture2D(tDiffuse, vUv - vec2(0., px.y)).rgb);
+      c = clamp(c + (c - (a1 + a2 + a3 + a4) * 0.25) * uSharp * 2.0, min(c, min(min(a1, a2), min(a3, a4))), max(c, max(max(a1, a2), max(a3, a4))));
       c = sRGBTransferOETF(vec4(ACESFilmicToneMapping(c), 1.0)).rgb;
       float l = dot(c, vec3(0.299, 0.587, 0.114));
       vec3 g = mix(c * vec3(0.94, 0.98, 1.07), c * vec3(1.06, 1.0, 0.9), smoothstep(0.1, 0.85, l));
@@ -352,16 +355,19 @@ function updateLanding(dt) {
 // ---------- every frame ----------
 const clock = new THREE.Clock();
 let hintTimer = 0, count = 0, next = 0;
-// keeps it smooth and the laptop cool: if frames take too long the picture is drawn with a few less pixels,
-// and when there is time to spare it gets sharper again
-const LEVELS = [[1, 4], [0.86, 4], [0.76, 2], [0.66, 2], [0.56, 0]], FULL = renderer.getPixelRatio(); let level = 0, best = 0, sumT = 0, sumN = 0, calm = 0, since = 0;
+// if it runs slowly the picture may get a tiny bit softer, never blurry: at least one drawn pixel for every
+// normal screen pixel, always with smooth edges. If that doesn't make it faster, it goes straight back to full.
+const FULL = renderer.getPixelRatio(), LEVELS = [[1, 4], [0.9, 4], [0.8, 4], [0.8, 2]].map(([k, n]) => [Math.max(Math.min(1, FULL), FULL * k), n]).filter((l, i, a) => !i || l[0] !== a[i - 1][0] || l[1] !== a[i - 1][1]);
+let level = 0, sumT = 0, sumN = 0, calm = 0, skip = 0, slowest = 0, settled = null;
 function setLevel(l) {
-  level = l; const [k, samples] = LEVELS[l], ratio = FULL * k, n = Math.min(SETTINGS.antialias, samples); for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== n) { t.samples = n; t.dispose(); }
-  renderer.setPixelRatio(ratio); composer.setPixelRatio(ratio); gradePass.uniforms.uRes.value.set(innerWidth * ratio, innerHeight * ratio); sumT = sumN = calm = since = 0;
+  level = l; const [ratio, samples] = LEVELS[l], n = Math.min(SETTINGS.antialias, samples); for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== n) { t.samples = n; t.dispose(); }
+  renderer.setPixelRatio(ratio); composer.setPixelRatio(ratio); gradePass.uniforms.uRes.value.set(innerWidth * ratio, innerHeight * ratio); gradePass.uniforms.uSharp.value = ratio < Math.min(2, devicePixelRatio || 1) - 0.01 ? 0.45 : 0.15; sumT = sumN = calm = 0; skip = 600;
 }
 function checkSpeed(ms) {
-  if (!SETTINGS.autoQuality || !canMove() || document.hidden || ms > 400) return; sumT += ms; sumN++; since += ms; if (sumT < 1300) return;
-  const avg = sumT / sumN; sumT = sumN = 0; if (avg > 1000 / 44 && level < LEVELS.length - 1) { if (since < 9000 && level < best + 1) best = level + 1; setLevel(Math.min(LEVELS.length - 1, level + (avg > 40 ? 2 : 1))); } else if (avg < 1000 / 57) { if ((calm += 1.3) > 10 && level > best) setLevel(level - 1); } else calm = 0;
+  if (!SETTINGS.autoQuality || !canMove() || document.hidden || ms > 400 || settled === world) return; if (skip > 0) { skip -= ms; return; } sumT += ms; sumN++; if (sumT < 2000) return;
+  const avg = sumT / sumN; sumT = sumN = 0;
+  if (avg > 1000 / 38) { calm = 0; if (!level) slowest = avg; if (level < LEVELS.length - 1) setLevel(level + 1); else { if (avg > slowest * 0.85) setLevel(0); settled = world; } }
+  else if (level && avg < 1000 / 56 && ++calm > 6) { setLevel(level - 1); settled = null; }
 }
 function frame() {
   // never more than about 60 pictures a second (24 behind a letter or photo): faster screens would only make the laptop hot

@@ -182,7 +182,7 @@ async function loadTextures(progress) {
       t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;   // no mipmaps: avoids a seam in the sky
     } else {
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       if (name.endsWith('_diff')) t.colorSpace = THREE.SRGBColorSpace;
     }
     TEX[name] = t;
@@ -239,21 +239,23 @@ function triMat(o) {
           uniform sampler2D tB, nB; uniform float sB, satB, avgB, bB; uniform vec3 cB; varying float vBlend;
         #endif
         vec3 triCol(sampler2D t, vec3 p, vec3 w, float s, float avg, float sat, vec3 tint) {
-          vec3 c = texture2D(t, p.zy * s).rgb * w.x + texture2D(t, p.xz * s).rgb * w.y + texture2D(t, p.xy * s).rgb * w.z;
+          vec3 c = vec3(0.0), q = p * s, dx = dFdx(q), dy = dFdy(q);   // only the sides that can be seen are looked up
+          if (w.x > 0.0) c += textureGrad(t, q.zy, dx.zy, dy.zy).rgb * w.x; if (w.y > 0.0) c += textureGrad(t, q.xz, dx.xz, dy.xz).rgb * w.y; if (w.z > 0.0) c += textureGrad(t, q.xy, dx.xy, dy.xy).rgb * w.z;
           float big = dot(texture2D(t, p.xz * s * 0.093 + 0.37).rgb, vec3(0.333)) / avg;   // large blotches hide the tiling
           c *= mix(1.0, clamp(big, 0.6, 1.5), 0.5);
           float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
           return mix(vec3(l), c, sat) / avg * tint;
         }
         vec3 triNor(sampler2D t, vec3 p, vec3 w, vec3 n, float s, float k) {
-          vec3 tx = texture2D(t, p.zy * s).xyz * 2.0 - 1.0, ty = texture2D(t, p.xz * s).xyz * 2.0 - 1.0, tz = texture2D(t, p.xy * s).xyz * 2.0 - 1.0;
+          vec3 tx = vec3(0.0), ty = tx, tz = tx, q = p * s, dx = dFdx(q), dy = dFdy(q);
+          if (w.x > 0.0) tx = textureGrad(t, q.zy, dx.zy, dy.zy).xyz * 2.0 - 1.0; if (w.y > 0.0) ty = textureGrad(t, q.xz, dx.xz, dy.xz).xyz * 2.0 - 1.0; if (w.z > 0.0) tz = textureGrad(t, q.xy, dx.xy, dy.xy).xyz * 2.0 - 1.0;
           tx.xy *= k; ty.xy *= k; tz.xy *= k;
           tx = vec3(tx.xy + n.zy, abs(tx.z) * n.x); ty = vec3(ty.xy + n.xz, abs(ty.z) * n.y); tz = vec3(tz.xy + n.xy, abs(tz.z) * n.z);
           return normalize(tx.zyx * w.x + ty.xzy * w.y + tz.xyz * w.z);
         }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec3 triWn = normalize(vTriN);
-        vec3 triW3 = pow(abs(triWn), vec3(4.0)); triW3 /= triW3.x + triW3.y + triW3.z;
+        vec3 triW3 = pow(abs(triWn), vec3(4.0)); triW3 /= triW3.x + triW3.y + triW3.z; triW3 = max(triW3 - 0.02, 0.0); triW3 /= triW3.x + triW3.y + triW3.z;
         vec3 triC = triCol(tA, vTriPos, triW3, sA, avgA, satA, cA);
         #ifdef TRI_TWO
           triC = mix(triC, triCol(tB, vTriPos, triW3, sB, avgB, satB, cB), vBlend);
@@ -289,7 +291,7 @@ function buildSky() {
       }`,
   });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1000, 96, 48), mat);
-  dome.frustumCulled = false; dome.renderOrder = -1;
+  dome.frustumCulled = false; dome.renderOrder = 8;   // the sky comes last, only where nothing else is
   scene.add(dome);
   // soft light from the whole sky (the sun itself is left out: the sunlight already does that part)
   const envScene = new THREE.Scene(), envMat = mat.clone();
@@ -309,7 +311,7 @@ function canvasTex(w, h, draw, repeat) {
   draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
   return t;
 }
@@ -364,7 +366,7 @@ function makeCanvasTextures() {
 //  far terrain: plains, fields, mountains, lakes
 // =====================================================================
 function buildTerrain() {
-  const geo = new THREE.PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE, 420, 420);
+  const geo = new THREE.PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE, 640, 640);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3);
   const c = new THREE.Color(), rock = new THREE.Color('#8f948a'), shore = new THREE.Color('#c9c09a'), white = new THREE.Color('#ffffff');
@@ -380,6 +382,7 @@ function buildTerrain() {
   geo.computeVertexNormals();
   // fields from above (the patchwork) with real photo detail on top
   const mesh = new THREE.Mesh(geo, triMat({ map: fieldsTex, vertexColors: true, tex: 'plains', scale: 1 / 70, sat: 0.25, tint: '#ffffff', bump: 1.2 }));
+  mesh.renderOrder = 6;   // drawn after the things in front of it, so nothing hidden is coloured in for nothing
   scene.add(mesh);
 }
 
@@ -411,7 +414,7 @@ function buildWater() {
         #include <colorspace_fragment>
       }`,
   });
-  const mesh = new THREE.Mesh(geo, mat);
+  const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = 7;
   scene.add(mesh);
   return mat;
 }

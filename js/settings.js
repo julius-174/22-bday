@@ -4,9 +4,9 @@
 // =====================================================================
 export const SETTINGS = {
   // performance
-  maxPixelRatio: 1.25,     // sharpness: 1 = normal, 1.25 = crisp, 2 = very sharp but much heavier
+  maxPixelRatio: 1.5,      // sharpness: 1 = normal, 1.5 = very crisp, 2 = heavier
   maxFps: 60,              // pictures per second; 30 keeps an old laptop extra cool
-  autoQuality: true,       // lowers the sharpness a little by itself when it runs slowly, and raises it again when it can
+  autoQuality: true,       // when it runs slowly, softens the picture a tiny bit (never blurry), and sharpens it again when it can
   antialias: 4,            // smooth edges: 0 = off (faster), 4 = smooth
   grassCount: 200000,      // grass blades on the hilltop (lower = faster)
   flowerCount: 3500,
