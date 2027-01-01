@@ -5,10 +5,8 @@
 //  Photos, notes, the wish and the song come from content.js.
 // =====================================================================
 import * as THREE from 'three';
-import { glowText } from './suhani.js';
 import { loadGLB } from '../loader.js';
 import { makeKey } from './placeholder.js';
-import { NearNotes, fontReady } from './notes.js';
 import * as P from './cafe-parts.js';
 import { petals } from './greenery.js';
 import { createGopuram, skirt, KAPOTA, figureShape, elephant, place, scatter } from './gopuram.js';
@@ -174,7 +172,7 @@ export async function createMandir(ctx) {
   for (const [x, m] of [[-0.08, F.kum], [0.05, F.hal]]) { add(Q.gold, lathe([[0, 0], [0.03, 0], [0.055, 0.035], [0.05, 0.035], [0, 0.02]], 18), x, OY + 0.01, OZ + 0.38); add(m, new THREE.ConeGeometry(0.042, 0.035, 14), x, OY + 0.045, OZ + 0.38); } for (let i = 0; i < 40; i++) { const x = rnd(-1.5, 1.5), z = OZ + rnd(-0.4, 0.44); if (rnd() > 0.5) marigold(V(x, OY + 0.03, z), 0.035, pick([ORANGE, YELLOW])); else face(V(x, OY + 0.015, z), V(0, 1, 0), 0.05, pick(RED)); }
   for (const x of [-0.72, 0.52]) diya(x, OY + 0.01, OZ + 0.36, 0.9); const inc = [[-0.02, OZ - 0.3], [0.05, OZ - 0.28]]; add(Q.gold, lathe([[0, 0], [0.07, 0], [0.05, 0.03], [0.025, 0.07], [0, 0.07]], 16), 0.015, OY, OZ - 0.29); for (const [x, z] of inc) add(F.tip, cyl(0.004, 0.004, 0.34, 5), x, OY + 0.22, z, 0, 0, x > 0 ? -0.1 : 0.1);
   block(-2.6, 2.6, -40, HALL + 0.15);
-  await pause(0.78, 'engraving the notes…'); const notes = new NearNotes(scene, ctx.camera, { range: 6 }); await fontReady; animated.push((t, dt) => notes.update(t, dt));
+  await pause(0.78, 'engraving the notes…'); 
 
   // ---------- photos with engraved notes: one carved panel per bay, photo on the left, its note on the right ----------
   const list = Array.isArray(content.photos?.mandir) ? content.photos.mandir : [], spots = BAYS.flatMap(z => [[-1, z], [1, z]]), items = list.length ? list : spots.map(() => ({ sample: true, note: 'your note goes here' })); if (list.length > spots.length) console.warn(`mandir: room for ${spots.length} photos, the rest are left out`);
@@ -189,7 +187,7 @@ export async function createMandir(ctx) {
     if (!p) { extra.push([i, G]); st(Q.stone, box(PW, PH, 0.05), 0, 0, 0.025); return; }
     st(Q.deep, box(PW, PH, 0.05), 0, 0, 0.025); scene.add(g);
     // the note, cut into a smooth pale tablet with darkened letters
-    const TW = 1.42, TH = 1.86, note = new THREE.Mesh(new THREE.PlaneGeometry(TW, TH), env(std({ roughness: 0.82 }), 0.7)); note.position.set(x1, 0, 0.066); g.add(note); st(Q.pale, frame(TW - 0.02, TH - 0.02, [[0, 0.05], [0, 0.078], [0.03, 0.082], [0.045, 0.05]]), x1, 0, 0); const nt = drawTex(1136, 1488, (c, w, h) => { if (tablet(c, w, h, p.note || '')) notes.add(p.note, V(s * (WX - 0.15), CY, z), PW / 2 + 0.2, { floor: LOW }); }); Object.assign(note.material, { map: nt, emissiveMap: nt, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.3, bumpMap: nt, bumpScale: 5 });
+    const TW = 1.42, TH = 1.86, note = new THREE.Mesh(new THREE.PlaneGeometry(TW, TH), env(std({ roughness: 0.82 }), 0.7)); note.position.set(x1, 0, 0.066); g.add(note); st(Q.pale, frame(TW - 0.02, TH - 0.02, [[0, 0.05], [0, 0.078], [0.03, 0.082], [0.045, 0.05]]), x1, 0, 0); const nt = drawTex(1136, 1488, (c, w, h) => tablet(c, w, h, p.note || '')); Object.assign(note.material, { map: nt, emissiveMap: nt, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.3, bumpMap: nt, bumpScale: 5 });
     image(p).then(im => { const mw = 1.26, mh = 1.66, a = im ? clamp(im.width / im.height, 0.45, 2.4) : 0.8, w = Math.min(mw, mh * a), h = w / a, t = im ? fitTex(im) : drawTex(600, 750, sample); t.anisotropy = 8; const ph = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: '#c4bcb0' })); ph.position.set(x0, 0, 0.075); const b = new Batch(); b.add(Q.goldCarved, frame(w, h, [[0, 0.05], [0, 0.1], [0.03, 0.12], [0.06, 0.1], [0.085, 0.12], [0.1, 0.05]])); const fr = b.build(false); fr.position.set(x0, 0, 0); fr.traverse(o => { if (o.material) o.material.envMapIntensity = o.material.userData.env ?? 0.8; }); g.add(ph, fr); if (a > 1.1) for (const e of [-1, 1]) { const l = new THREE.Mesh(lotusG, lotusM); l.position.set(x0, e * (h / 2 + (PH / 2 - h / 2) / 2 + 0.03), 0.06); l.scale.setScalar(Math.min(0.3, (PH - h) * 0.2)); g.add(l); } });
     usable(hitbox(PW, PH, 0.2, s * (WX - 0.1), CY, z, -s * Math.PI / 2), '', p.photo ? () => ctx.showPhoto(p.photo, '') : null, 5);
     for (const e of [-1, 1]) strand(sag([s * (WX - 0.3), CY + PH / 2 + 0.24, z + (e > 0 ? 0 : -PW / 2)], [s * (WX - 0.3), CY + PH / 2 + 0.24, z + (e > 0 ? PW / 2 : 0)], 0.17), 0.075, 0.05, e > 0 ? ORANGE : YELLOW); for (const k of [-1.2, -0.4, 0.4, 1.2]) diya(s * (WX - 0.19), CY - PH / 2 - 0.21, z + k, 0.8);
@@ -214,11 +212,10 @@ export async function createMandir(ctx) {
   bell.add(gold, new THREE.TorusGeometry(0.075, 0.02, 10, 22), 0, 0.76, 0);
   for (let y = 0.86, i = 0; y < TOP - BY; y += 0.095, i++) bell.add(gold, new THREE.TorusGeometry(0.042, 0.011, 6, 14).scale(0.72, 1.35, 1), 0, y, 0, 0, i % 2 ? Math.PI / 2 : 0);   // chain
   const toll = bellSound(ctx.audio); let hush = null; for (const side of [-1, 1]) {
-    const bg = bell.build(false); bg.position.set(0, (BY - TOP), 0); const pivot = new THREE.Group(); pivot.position.set(side * BX, TOP, BZ); pivot.add(bg); scene.add(pivot); let swing = 0, since = 0, rung = false; circles.push([side * BX, BZ, 0.3]);
-    const label = glowText('click to ring', { size: 0.42, color: '#fff3d0', glow: 'rgba(255,150,40,1)', shade: 0.6, weight: 600 }); scene.add(label);
-    const use = () => { rung = true; if (swing < 0.25) since = 0; swing = Math.min(1.25, swing + 0.8); toll(); ctx.duck(true, 0.35); clearTimeout(hush); hush = setTimeout(() => ctx.duck(false), 2600); };   // the music steps back a little for each ring
+    const bg = bell.build(false); bg.position.set(0, (BY - TOP), 0); const pivot = new THREE.Group(); pivot.position.set(side * BX, TOP, BZ); pivot.add(bg); scene.add(pivot); let swing = 0, since = 0; circles.push([side * BX, BZ, 0.3]);
+    const use = () => { if (swing < 0.25) since = 0; swing = Math.min(1.25, swing + 0.8); toll(side); ctx.duck(true, 0.35); clearTimeout(hush); hush = setTimeout(() => ctx.duck(false), 2600); };   // the music steps back a little for each ring
     usable(hitbox(1.25, 1.9, 1.25, side * BX, BY + 0.45, BZ), 'click to ring the bell', use, 9);
-    animated.push((t, dt) => { since += dt; swing *= Math.exp(-dt * 0.5); pivot.rotation.x = Math.sin(since * 2.5) * 0.15 * swing; const c = ctx.camera.position, d = Math.hypot(c.x - side * BX, c.z - BZ), k = rung ? 0 : 1 - smooth(8, 12, d); label.material.opacity += (k * (0.8 + 0.2 * Math.sin(t * 2.2)) - label.material.opacity) * Math.min(1, dt * 4); label.visible = label.material.opacity > 0.02; if (label.visible) { label.position.set(side * BX, BY + 1.12 + Math.sin(t) * 0.02, BZ + 0.3); label.quaternion.copy(ctx.camera.quaternion); } });
+    animated.push((t, dt) => { since += dt; swing *= Math.exp(-dt * 0.5); pivot.rotation.x = Math.sin(since * 2.5) * 0.15 * swing; });
   }
   const kx = 4.6, kz = -12.0; add(Q.pale, lathe([[0, 0], [0.4, 0], [0.4, 0.08], [0.28, 0.16], [0.24, 0.3], [0.22, 0.62], [0.32, 0.74], [0.36, 0.84], [0, 0.84]], 32), kx, HIGH, kz); face(V(kx, HIGH + 0.86, kz), V(0, 1, 0), 0.52, '#f3a6bd', lot); face(V(kx, HIGH + 0.89, kz), V(0, 1, 0), 0.34, '#fbd3dc', lot); circles.push([kx, kz, 0.34]); const kg = new THREE.Group(); kg.scale.setScalar(0.85); kg.position.set(kx, HIGH + 0.02, kz); kg.add(makeKey(ctx, 'mandir', usables, animated)); scene.add(kg);
   // two stone elephants, garlanded, at the foot of the steps
@@ -247,15 +244,14 @@ export async function createMandir(ctx) {
   scene.traverse(o => { if (o.material && 'envMapIntensity' in o.material) o.material.envMapIntensity = o.material.userData.env ?? 0.7; });
   const target = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), cube = new THREE.CubeCamera(0.1, 600, target); cube.position.set(0, 3.2, 6); await ctx.warm(scene, 256); cube.update(ctx.renderer, scene); const pmr = new THREE.PMREMGenerator(ctx.renderer); scene.environment = pmr.fromCubemap(target.texture).texture; pmr.dispose(); target.dispose(); sun.shadow.needsUpdate = true;
 
-  const cam = ctx.camera, dir = V(0, 0, 0), m = 0.45; let nearDoor = false;
+  const cam = ctx.camera, dir = V(0, 0, 0), m = 0.45;
   return {
     name: 'mandir', scene, exposure: 1.12, usables, obstacles: circles,
     spawn: () => ({ x: 0, z: 19.4, yaw: 0 }),
-    enter() { opening = 1.5; }, leave() { ctx.setPrompt(null); },
+    enter() { opening = 1.5; }, leave() {},
     groundY(x, z) { if (z < COURT0) return HIGH; const side = Math.abs(x) > PX - 0.9 || z > COURT1 ? LOW : 0; if (z < COURT0 + 1.05 && Math.abs(x) < 3.7) return Math.max(side, z < COURT0 + 0.25 ? HIGH : z < COURT0 + 0.65 ? 0.4 : 0.2); return side; },
     clamp(p) { p.x = clamp(p.x, -WX + m + 0.3, WX - m - 0.3); p.z = clamp(p.z, HALL + m + 0.15, SOUTH - m); for (const [x0, x1, z0, z1] of boxes) { const a = p.x - x0 + 0.32, b = x1 + 0.32 - p.x, c = p.z - z0 + 0.32, d = z1 + 0.32 - p.z; if (a > 0 && b > 0 && c > 0 && d > 0) { const k = Math.min(a, b, c, d); if (k === a) p.x -= a; else if (k === b) p.x += b; else if (k === c) p.z -= c; else p.z += d; } } },
-    onUse() { if (nearDoor) { goOut(); return true; } return false; },
-    update(t, dt) { for (const f of animated) f(t, dt); cam.getWorldDirection(dir); const n = Math.hypot(cam.position.x, cam.position.z - SOUTH) < 2.6 && dir.z > 0.55; if (n !== nearDoor) { nearDoor = n; ctx.setPrompt(n ? 'click to go back out' : null); } },
+    update(t, dt) { for (const f of animated) f(t, dt); },
   };
 }
 
@@ -271,14 +267,21 @@ function flock() {   // small flocks that cross the sky, one after another
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = V(0, 0, 0), up = V(0, 1, 0), s = V(1, 1, 1);
   return { mesh, update(t) { u.uTime.value = t; let i = 0; for (const [c, start, h, z0, way, slant] of groups) { const k = ((t + start) % 62) / 26, x = way * (k * 170 - 85); for (let j = 0; j < c; j++, i++) { const r = Math.ceil(j / 2), side = j % 2 ? 1 : -1; p.set(x - way * r * 1.9 + Math.sin(t * 0.6 + j) * 0.4, h + Math.sin(t * 0.45 + j * 0.8) * 0.5 + r * 0.12, -z0 * 0.4 + x * slant + side * r * 1.7 + Math.cos(t * 0.4 + j * 2) * 0.4); q.setFromAxisAngle(up, Math.atan2(-way, -way * slant)); const a = k < 1 ? 1.15 : 0; s.setScalar(a); m.compose(p, q, s); mesh.setMatrixAt(i, m); } } mesh.instanceMatrix.needsUpdate = true; } };
 }
-function bellSound(ac) {   // a warm, singing gong; each ring takes the next note of a tune whose notes always sound well together
-  const TUNE = [196, 246.94, 293.66, 329.63, 293.66, 246.94, 220, 293.66, 392, 329.63, 246.94, 220], made = {}; let k = 0, room;
-  // [pitch, loudness, how fast it fades]: a low hum that lasts, a sweet octave and fifth on top, a little sparkle at the strike
-  const PARTS = [[0.5, 0.2, 0.32], [1, 0.36, 0.45], [2, 0.2, 0.75], [3, 0.1, 1.15], [4.01, 0.055, 1.7], [5.03, 0.028, 2.6], [6.8, 0.012, 4.5]];
-  const make = f => { const r = ac.sampleRate, n = Math.floor(r * 7), b = ac.createBuffer(2, n, r); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (const [m, a, q] of PARTS) for (const [off, amp] of [[0, 0.72], [c ? 0.55 : 0.8, 0.28]]) { const w = 6.28318 * (f * m + off) / r, e = Math.exp(-q / r), k1 = 2 * e * Math.cos(w), k2 = e * e; let y1 = 0, y2 = -Math.sin(w) / e * a * amp; for (let i = 0; i < n; i++) { d[i] += y1; const y = k1 * y1 - k2 * y2; y2 = y1; y1 = y; } } for (let i = 0; i < n; i++) { const t = i / r; if (t < 0.06) d[i] *= 1 - Math.exp(-t * 130); else if (t > 5.75) d[i] *= (7 - t) * 0.8; } } return b; };
-  const hall = () => { const r = ac.sampleRate, n = Math.floor(r * 3.2), b = ac.createBuffer(2, n, r); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let l = 0; for (let i = 0; i < n; i++) { l += ((Math.random() * 2 - 1) - l) * 0.22; d[i] = l * Math.exp(-i / r * 1.7) * Math.min(1, i / r * 60); } } const v = ac.createConvolver(); v.buffer = b; const g = ac.createGain(); g.gain.value = 0.32; v.connect(g).connect(ac.destination); return v; };
-  if (ac) for (const f of new Set(TUNE)) made[f] = make(f);   // ready before the first ring, so clicking never stutters
-  return (vol = 1, note) => { if (!ac || ac.state !== 'running') return; const f = TUNE[note ?? k++ % TUNE.length]; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = made[f] ||= make(f); g.gain.value = 0.55 * vol; s.connect(g); g.connect(ac.destination); g.connect(room ||= hall()); s.start(); };
+// A heavy brass mandir bell. A bell isn't a piano: its tones don't line up in neat steps, each is really a pair that
+// beats slowly against itself, and it begins with a hard metal clang. A real recording is used if there is one: sounds/bell.mp3
+function bellSound(ac) {
+  if (!ac) return () => {}; const R = ac.sampleRate, made = {}; let real = null, room;
+  fetch('sounds/bell.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => { real = b; }).catch(() => {});
+  // [pitch, loudness, fading speed, beating in Hz]
+  const PARTS = [[0.5, 0.3, 0.38, 0.5], [1, 0.62, 0.55, 1.1], [1.183, 0.42, 0.7, 1.7], [1.506, 0.2, 0.95, 2.3], [2, 0.66, 0.85, 1.4], [2.514, 0.24, 1.5, 3.1], [2.662, 0.2, 1.7, 2.6], [3.011, 0.34, 1.5, 3.7], [3.76, 0.15, 2.4, 4.4], [4.166, 0.24, 2.2, 5.1], [5.433, 0.19, 3.1, 6.3], [6.796, 0.13, 4.2, 7.7], [8.215, 0.09, 5.6, 9], [9.68, 0.06, 7.5, 11], [11.2, 0.045, 9.5, 13]];
+  const make = f => { const n = Math.floor(R * 8), b = ac.createBuffer(2, n, R); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c);
+    for (const [m, a, q, bt] of PARTS) for (const [o, amp] of [[-bt / 2, 0.55], [bt / 2, c ? 0.38 : 0.45]]) { const w = 6.28318 * (f * m + o) / R, e = Math.exp(-q / R), k1 = 2 * e * Math.cos(w), k2 = e * e, ph = Math.random() * 6.28; let y1 = Math.sin(ph) * a * amp, y2 = Math.sin(ph - w) / e * a * amp; for (let i = 0; i < n; i++) { d[i] += y1; const y = k1 * y1 - k2 * y2; y2 = y1; y1 = y; } }
+    let hp = 0; for (let i = 0; i < R * 0.06; i++) { const w = Math.random() * 2 - 1; hp += (w - hp) * 0.25; d[i] += (w - hp) * 1.3 * Math.exp(-i / R * 130); }   // the clapper hitting the metal
+    for (let i = 0; i < 24; i++) d[i] *= i / 24; for (let i = Math.floor(R * 6.5); i < n; i++) d[i] *= (n - i) / (R * 1.5); }
+    let top = 0; for (let c = 0; c < 2; c++) for (const v of b.getChannelData(c)) top = Math.max(top, Math.abs(v)); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] *= 0.9 / top; } return b; };
+  const hall = () => { const n = Math.floor(R * 2.6), b = ac.createBuffer(2, n, R); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let l = 0; for (let i = 0; i < n; i++) { l += ((Math.random() * 2 - 1) - l) * 0.4; d[i] = l * Math.exp(-i / R * 2.3) * Math.min(1, i / R * 90); } } const v = ac.createConvolver(); v.buffer = b; const g = ac.createGain(); g.gain.value = 0.22; v.connect(g).connect(ac.destination); return v; };
+  for (const s of [-1, 1]) made[s] = make(s < 0 ? 466 : 523);   // two bells, two sizes, ready before the first ring
+  return side => { if (ac.state !== 'running') return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = real || made[side]; if (real) s.playbackRate.value = side < 0 ? 0.95 : 1.04; g.gain.value = 0.6 * (0.9 + Math.random() * 0.2); s.connect(g); g.connect(ac.destination); g.connect(room ||= hall()); s.start(); };
 }
 function fitTex(im) { const k = Math.min(1, 1400 / Math.max(im.width, im.height)); return drawTex(Math.round(im.width * k), Math.round(im.height * k), (g, w, h) => g.drawImage(im, 0, 0, w, h)); }
 function sample(g, w, h) { const r = g.createLinearGradient(0, 0, w, h); r.addColorStop(0, '#f0cf9e'); r.addColorStop(1, '#c98a55'); g.fillStyle = r; g.fillRect(0, 0, w, h); g.fillStyle = '#5a3018'; g.textAlign = 'center'; g.font = `italic ${Math.round(w * 0.1)}px ${SERIF}`; g.fillText('your photo here', w / 2, h / 2); }
@@ -288,9 +291,9 @@ function tablet(g, w, h, note) {
   g.fillStyle = '#cfa880'; g.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { const x = rnd(0, w), y = rnd(0, h), q = g.createRadialGradient(x, y, 0, x, y, rnd(80, 320)); q.addColorStop(0, rnd() > 0.5 ? 'rgba(240,206,160,.22)' : 'rgba(140,96,62,.16)'); q.addColorStop(1, 'rgba(200,160,120,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); } for (let i = 0; i < 9000; i++) { g.fillStyle = rnd() > 0.5 ? 'rgba(255,244,214,.12)' : 'rgba(128,88,50,.08)'; const r = rnd(1, 4); g.fillRect(rnd(0, w), rnd(0, h), r, r); }
   const cut = (draw, d = 3) => { g.save(); g.translate(d, d); g.fillStyle = g.strokeStyle = 'rgba(255,232,196,.9)'; draw(); g.restore(); g.fillStyle = g.strokeStyle = '#260f04'; draw(); };
   cut(() => { g.lineWidth = 5; g.strokeRect(44, 44, w - 88, h - 88); g.lineWidth = 2.5; g.strokeRect(60, 60, w - 120, h - 120); }); const petal = (x, y, s) => { for (let i = -2; i <= 2; i++) { g.save(); g.translate(x, y); g.rotate(i * 0.5); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-s * 0.3, -s * 0.55, 0, -s); g.quadraticCurveTo(s * 0.3, -s * 0.55, 0, 0); g.lineWidth = 5; g.stroke(); g.restore(); } }; cut(() => petal(w / 2, 168, 78)); cut(() => { g.fillRect(w / 2 - 190, h - 128, 140, 4); g.fillRect(w / 2 + 50, h - 128, 140, 4); g.beginPath(); g.arc(w / 2, h - 126, 11, 0, 7); g.fill(); });
-  g.textAlign = 'center'; const top = 205, room = h - top - 175, width = w - 200; let size = 128, lines, body = String(note), tooLong = false; const fits = () => { g.font = `600 ${size}px ${SERIF}`; lines = wrap(g, body, width); return lines.length * size * 1.28 <= room && lines.every(l => g.measureText(l).width <= width); };
-  while (!fits() && size > 58) size -= 2; if (!fits()) { const words = body.split(/\s+/); tooLong = true; while (words.length > 4) { words.pop(); body = words.join(' ') + ' …'; if (fits()) break; } }   // very long notes end in … here, and float beside the panel in full
-  const y0 = top + room / 2 - (lines.length - 1) * size * 1.28 / 2 + size * 0.34; cut(() => lines.forEach((l, i) => g.fillText(l, w / 2, y0 + i * size * 1.28)), Math.max(2, size * 0.035)); return tooLong;
+  g.textAlign = 'center'; const top = 205, room = h - top - 175, width = w - 200; let size = 128, lines; const fits = () => { g.font = `600 ${size}px ${SERIF}`; lines = wrap(g, String(note), width); return lines.length * size * 1.28 <= room && lines.every(l => g.measureText(l).width <= width); };
+  while (!fits() && size > 18) size -= size > 60 ? 2 : 1;   // long notes are cut in smaller letters, so they always fit on the stone
+  const y0 = top + room / 2 - (lines.length - 1) * size * 1.28 / 2 + size * 0.34; cut(() => lines.forEach((l, i) => g.fillText(l, w / 2, y0 + i * size * 1.28)), Math.max(2, size * 0.035));
 }
 function wishText(g, w, h, t) { g.clearRect(0, 0, w, h); g.textAlign = 'center'; let size = 128, lines; for (; size > 40; size -= 2) { g.font = `italic 500 ${size}px ${SERIF}`; lines = wrap(g, t, w - 300); if (lines.length * size * 1.3 < h - 190) break; } g.fillStyle = '#fff'; lines.forEach((l, i) => g.fillText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.3 + size * 0.32)); }
 function grainTex() { const t = drawTex(512, 512, (g, w, h) => { g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { const x = rnd(0, w), y = rnd(0, h), r = rnd(20, 90); for (const [ox, oy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) { const q = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); const d = rnd() > 0.45; q.addColorStop(0, d ? 'rgba(120,98,76,.13)' : 'rgba(255,255,255,.2)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); } } for (let i = 0; i < 26000; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '70,52,36' : '255,255,255'},${rnd(0.03, 0.16)})`; g.fillRect(rnd(0, w), rnd(0, h), rnd(1, 3), rnd(1, 3)); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.6, 0.6); return t; }

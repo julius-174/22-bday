@@ -6,7 +6,8 @@
 //  people in cafe-people.js.
 // =====================================================================
 import * as THREE from 'three';
-import { NearNotes, fontReady } from './notes.js';
+import { wallNote, fontReady } from './notes.js';
+import { makeCat } from './cafe-cat.js';
 import { loadGLB } from '../loader.js';
 import { makeKey } from './placeholder.js';
 import * as P from './cafe-parts.js';
@@ -24,7 +25,7 @@ const front = x => -7.2 - 0.036 * x * x;                     // the curved front
 
 // where photos can go, in the order they fill up
 const MENUS = [ { x: 13.5, z: 0, ry: -Math.PI / 2, top: 0.742 }, { x: 5.9, z: -4 }, { x: -5.6, z: -0.6 }, { x: 5.6, z: 4.4 }, { x: -5.2, z: 4.6 } ];
-const FRAMES = [ { z: -6.4, y: 5.35, s: 1.15, c: 'gold' }, { z: -4.75, y: 5.0, s: 0.85, c: 'black' }, { z: -3.2, y: 5.5, s: 1.25, c: 'walnut' }, { z: -1.55, y: 5.05, s: 0.9, c: 'gold' }, { z: 0.05, y: 5.4, s: 1.1, c: 'black' } ];
+const FRAMES = [ { z: -6.7, y: 5.8, s: 1.05, c: 'gold' }, { z: -4.95, y: 4.75, s: 0.95, c: 'black' }, { z: -3.2, y: 5.8, s: 1.1, c: 'walnut' }, { z: -1.45, y: 4.75, s: 0.95, c: 'gold' }, { z: 0.3, y: 5.8, s: 1.05, c: 'black' } ];   // high ones have their note below, low ones above
 const TABLES = [[-5.3, -4.4], [-8.3, -2.6], [-5.6, -0.6], [-8, 2.2], [-5.2, 4.6], [-7.4, 7.4], [5.9, -4], [9.1, -4.9], [6.7, -0.6], [9.6, 1.2], [5.6, 4.4], [8.9, 6.6]];
 const BOOTHS = [-8, -4, 0, 4, 8];
 
@@ -170,7 +171,7 @@ export async function createCafe(ctx) {
   S.merge(P.fromModel(glb, 'CoffeeCart_01', ['cart', 'mugs', 'props']), at(8.3, 0, -10.35, 0)); block(6.8, 9.2, -D, -9.75);
   // chalkboard menu, with her note as today's special
   const list = Array.isArray(content.photos?.cafe) ? content.photos.cafe : [];
-  const special = content.cafe?.special || '', notes = new NearNotes(scene, ctx.camera); await fontReady;
+  const special = content.cafe?.special || ''; await fontReady;
   const cb = drawTex(2048, 800, (g, w, h) => chalk(g, w, h, special)); add(M.walnut, box(5.3, 2.15, 0.06), 0, 4.15, -D + 0.07);
   const board = new THREE.Mesh(new THREE.PlaneGeometry(5.1, 1.99), new THREE.MeshStandardMaterial({ map: cb, roughness: 0.95, emissiveMap: cb, emissive: '#ffffff', emissiveIntensity: 0.25 })); board.position.set(0, 4.15, -D + 0.11); scene.add(board);
   // the key, on its own little stand under glass
@@ -254,18 +255,9 @@ export async function createCafe(ctx) {
   S.merge(P.fromModel(glb, 'WoodenChair_01'), at(-14.3, MZ, 1.35, Math.PI / 2, 0.92)); circles[1].push([-14.3, 1.35, 0.35]);
   await pause(0.75, 'waking up the cat…');
 
-  // a cat asleep on the window seat
-  const cat = new THREE.Group(), fur = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 }), Pm = (a, b, ra, rb, flat) => ({ a: V(...a), b: V(...b), ra, rb, flat });
-  // curled up: the back is an arc, the chin rests on the tail
-  const arc = (a, r, y = 0.075) => [Math.cos(a) * r, y, Math.sin(a) * r], cb2 = new THREE.Group(), blobPart = (list, c, k = 0.022) => { const m = new THREE.Mesh(P.blobMesh(list, 0.008, k), fur(c)); m.castShadow = true; cb2.add(m); };
-  blobPart([Pm(arc(-0.2, 0.1), arc(-1.1, 0.1, 0.08), 0.078, 0.085), Pm(arc(-1.1, 0.1, 0.08), arc(-2.1, 0.11, 0.082), 0.085, 0.08), Pm(arc(-2.1, 0.11, 0.08), arc(-2.9, 0.12, 0.08), 0.078, 0.06), Pm(arc(-0.2, 0.1, 0.06), arc(0.5, 0.1, 0.05), 0.078, 0.055), Pm([-0.03, 0.045, 0.01], [0.03, 0.045, 0.02], 0.08, 0.08)], '#c4803f');
-  blobPart([Pm([-0.105, 0.085, 0.085], [-0.075, 0.08, 0.1], 0.056, 0.05), Pm([-0.055, 0.066, 0.135], [-0.045, 0.062, 0.142], 0.026, 0.022), Pm([-0.145, 0.125, 0.085], [-0.158, 0.165, 0.083], 0.022, 0.004), Pm([-0.09, 0.128, 0.06], [-0.088, 0.168, 0.048], 0.022, 0.004)], '#cf9050', 0.014);
-  blobPart([0.35, 0.8, 1.25, 1.65].map((q, i, l) => Pm(arc(q, 0.155, 0.032), arc(l[i + 1] || 1.95, 0.155, 0.03), 0.028 - i * 0.002, 0.026 - i * 0.002)), '#a9652c');
-  blobPart([Pm([-0.042, 0.03, 0.13], [0.0, 0.025, 0.12], 0.021, 0.02)], '#f1e2cc');
-  for (const q of [-0.75, -1.2, -1.65, -2.1]) blobPart([Pm([Math.cos(q) * 0.135, 0.148, Math.sin(q) * 0.135], [Math.cos(q) * 0.178, 0.09, Math.sin(q) * 0.178], 0.0095, 0.007)], '#8a4d20', 0.004);
-  cat.add(cb2); cat.position.set(W - 0.42, 0.5, 5.5); cat.rotation.y = -Math.PI / 2; cat.scale.setScalar(1.3); scene.add(cat);
-  animated.push(t => { const k = Math.sin(t * 1.5); cb2.scale.set(1 + k * 0.008, 1 + k * 0.035, 1 + k * 0.012); });
-  usable(hitbox(0.6, 0.4, 0.6, W - 0.42, 0.65, 5.5), 'shh, she’s sleeping', () => { sound.play('purr', W - 0.4, 0.6, 5.5); ctx.flash('purrrr…'); }, 3);
+  // a cat asleep on the window seat (js/worlds/cafe-cat.js)
+  const cat = makeCat(); cat.group.position.set(W - 0.46, 0.5, 5.76); cat.group.rotation.y = -Math.PI / 2; cat.group.scale.setScalar(1.3); scene.add(cat.group);
+  animated.push((t, dt) => cat.update(t, dt, ctx.camera)); usable(hitbox(0.7, 0.5, 0.7, W - 0.44, 0.68, 5.76), 'click to pet the cat', () => { cat.touch(); sound.purr(W - 0.4, 0.6, 5.5); }, 3);
 
   // ---------- photos and notes ----------
   const spots = { menu: [], wall: [], fireplace: [] }, room = { menu: 5, wall: 5, fireplace: 1 }, rest = [];
@@ -278,15 +270,18 @@ export async function createCafe(ctx) {
     const cover = new Batch(); for (const k of [-1, 1]) { const m = new THREE.Matrix4().makeRotationY(-k * 0.42); cover.addM(M.leather, soft(0.43, 0.6, 0.014, 0.006).translate(k * 0.215, 0.3, -0.008), m); for (const cy of [0.03, 0.57]) cover.addM(M.brass, box(0.05, 0.045, 0.018).translate(k * 0.41, cy, -0.008), m); } cover.add(M.leather, cyl(0.014, 0.014, 0.6, 12), 0, 0.3, -0.008); g.add(cover.build());
     const pages = [-1, 1].map(k => { const h = new THREE.Group(); h.rotation.y = -k * 0.42; const m = new THREE.Mesh(menuGeo, new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.85 })); m.position.set(k * 0.212, 0.3, 0.002); h.add(m); g.add(h); return m; });
     image(p).then(im => { [0, 1].forEach(k => { const t = drawTex(720, 1008, (c, w, h) => k ? menuRight(c, w, h, p, i) : menuLeft(c, w, h, p, im)); Object.assign(pages[k].material, { map: t, emissive: new THREE.Color('#ffffff'), emissiveMap: t, emissiveIntensity: 0.28 }); pages[k].material.needsUpdate = true; }); });
-    notes.add(p.note, new THREE.Vector3(s.x, y + 0.34, s.z), 0.42, { above: true }); if (p.photo) usable(hitbox(0.85, 0.62, 0.22, s.x, y + 0.31, s.z, ry), '', open(p), 3.6); });
+    if (p.photo) usable(hitbox(0.85, 0.62, 0.22, s.x, y + 0.31, s.z, ry), '', open(p), 3.6); });
   if (spots.menu.length) { const r = drawTex(512, 220, (g, w, h) => { g.fillStyle = '#fbf2de'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b98a3a'; g.lineWidth = 8; g.strokeRect(14, 14, w - 28, h - 28); g.fillStyle = '#4b2f1a'; g.textAlign = 'center'; g.font = `italic 60px ${SERIF}`; g.fillText('reserved for you', w / 2, h / 2 + 18); }); const c = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.086), new THREE.MeshStandardMaterial({ map: r, side: 2, roughness: 0.8 })); c.position.set(13.17, 0.744 + 0.043, 0.3); c.rotation.set(-0.2, -Math.PI / 2 + 0.25, 0, 'YXZ'); scene.add(c); }
   const goldM = new THREE.MeshStandardMaterial({ color: '#c79a4a', metalness: 0.85, roughness: 0.38 }), frameMats = { gold: goldM, black: M.black, walnut: M.walnut };
-  const hang = async (p, x, y, z, max, c, wide) => { const im = await image(p), a = im ? clamp(im.width / im.height, 0.5, 2) : 0.8, h = a > 1 ? max / a : max, w = h * a, g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = Math.PI / 2;
+  const hang = async (p, x, y, z, max, c, wide, where) => { const im = await image(p), a = im ? clamp(im.width / im.height, 0.5, 2) : 0.8, h = a > 1 ? max / a : max, w = h * a, g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = Math.PI / 2;
     const b = new Batch(), m = frameMats[c], f = wide, o = 0.05; for (const s of [-1, 1]) { b.add(m, soft(w + 2 * (o + f), f, 0.05, 0.012), 0, s * (h / 2 + o + f / 2), 0.03); b.add(m, soft(f, h + 2 * o, 0.05, 0.012), s * (w / 2 + o + f / 2), 0, 0.03); b.add(m, box(w + 2 * o, 0.012, 0.02), 0, s * (h / 2 + o - 0.004), 0.05); } b.add(M.paper, box(w + 2 * o, h + 2 * o, 0.02), 0, 0, 0.015); g.add(b.build(false));
     const t = im ? imageTex(im) : drawTex(400, 500, sample), ph = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: '#b5aca0' })); ph.position.z = 0.028; g.add(ph);
-    scene.add(g); notes.add(p.note, new THREE.Vector3(x + 0.08, y, z), w / 2 + wide + 0.06, { floor: y > MZ ? MZ : 0 }); if (p.photo) usable(hitbox(0.12, h + 0.2, w + 0.2, x + 0.05, y, z), '', open(p), 4.5); };
-  spots.wall.forEach((p, i) => hang(p, -W + 0.01, FRAMES[i].y, FRAMES[i].z, FRAMES[i].s, FRAMES[i].c, i % 2 ? 0.05 : 0.08)); if (spots.fireplace[0]) hang(spots.fireplace[0], -W + 0.29, 2.35, 3, 1.35, 'gold', 0.09);
-  animated.push((t, dt) => notes.update(t, dt)); await pause(0.85, 'the regulars are arriving…');
+    scene.add(g); const edge = h / 2 + o + f;   // the note fills the free wall under, over or beside the picture, as much as it needs
+    if (p.note && where === 'side') { const n = wallNote(p.note, 1.5, 1.95, { size: 2.1 }); n.position.set(-W + 0.02, clamp(y, 1.5 + n.userData.h / 2, 3.35 - n.userData.h / 2), z + 1.12 + n.userData.w / 2); n.rotation.y = Math.PI / 2; scene.add(n); }
+    else if (p.note) { const low = where === 'below', room = low ? y - edge - 0.1 - (MZ + 0.28) : 6.72 - (y + edge + 0.1), n = wallNote(p.note, 1.6, room, { size: 1.9 }); n.position.set(0, (low ? -1 : 1) * (edge + 0.1 + n.userData.h / 2), 0.012); g.add(n); }
+    if (p.photo) usable(hitbox(0.12, h + 0.2, w + 0.2, x + 0.05, y, z), '', open(p), 4.5); };
+  spots.wall.forEach((p, i) => hang(p, -W + 0.01, FRAMES[i].y, FRAMES[i].z, FRAMES[i].s, FRAMES[i].c, 0.06, i % 2 ? 'above' : 'below')); if (spots.fireplace[0]) hang(spots.fireplace[0], -W + 0.29, 2.35, 3, 1.35, 'gold', 0.09, 'side');
+  await pause(0.85, 'the regulars are arriving…');
 
   // ---------- flowers, vines and more plants ----------
   await pause(0.82, 'watering the plants…');
@@ -359,14 +354,14 @@ export async function createCafe(ctx) {
   let sitting = null, sitK = 0; const sitAt = (x, y, z, yaw, hx, hy, hz, w, h, d) => usable(hitbox(w, h, d, hx, hy, hz), 'click to sit', () => { sitting = { x, y, z, yaw }; sitK = 0; ctx.flash('walk to stand up'); }, 3);
   sitAt(arms[0][0], 1.22, arms[0][1], null, arms[0][0], 0.6, arms[0][1], 0.9, 1, 0.9); for (const z of [-2.2, 2.2, 9.6]) sitAt(W - 0.42, 1.27, z, null, W - 0.35, 0.5, z, 0.6, 0.4, 1.5);
   const cam = ctx.camera, from = V(0, 0, 0);
-  let nearDoor = false, clinkAt = 6;
+  let clinkAt = 6;
 
   return {
     name: 'cafe', scene, exposure: 1.5, usables,
     get obstacles() { return circles[fy > 1.8 ? 1 : 0]; },
     spawn() { fy = 0; px = 0; pz = 9.6; sitting = null; return { x: 0, z: 9.6, yaw: 0 }; },
     enter() { playing = true; sound.start(); setTimeout(ringBell, 700); opening = 1.5; },
-    leave() { sound.stop(); ctx.setPrompt(null); },
+    leave() { sound.stop(); },
     groundY: (x, z) => floorAt(x, z),
     clamp(p) {
       const up = fy > 1.8, m = 0.4;
@@ -381,7 +376,6 @@ export async function createCafe(ctx) {
       if (inStair(p.x, p.z)) { const on = floorAt(p.x, p.z), rail = on > 0.5 && on < MZ - 0.5 ? STAIR.r - 0.3 : 9, k = clamp(r, 0.5, rail) / r; p.x = STAIR.x + dx * k; p.z = STAIR.z + dz * k; }
       fy = floorAt(p.x, p.z); px = p.x; pz = p.z;
     },
-    onUse() { if (nearDoor && !sitting) { goOut(); return true; } return false; },
     onJump() { if (sitting) { sitting.stand = true; return true; } return false; },
     overrideMove(dt) {
       if (!sitting) return false; const s = sitting, p = cam.position;
@@ -392,7 +386,6 @@ export async function createCafe(ctx) {
     },
     update(t, dt) {
       for (const f of animated) f(t, dt); for (const p of people) p.update(t, dt, cam.position);
-      cam.getWorldDirection(from2); const c = cam.position, n = Math.hypot(c.x, c.z - D) < 2.4 && from2.z > 0.55; if (n !== nearDoor) { nearDoor = n; ctx.setPrompt(n ? 'click to go back out' : null); }
       sound.update(cam); if (t > clinkAt) { clinkAt = t + rnd(3, 9); const [x, z] = TABLES[Math.floor(rnd(0, 11.9))]; sound.play('clink', x, 0.8, z, rnd(0.25, 0.7)); }
     },
   };
@@ -422,7 +415,7 @@ function menuLeft(g, w, h, p, im) {
   parchment(g, w, h); g.fillStyle = '#6b3d1f'; g.textAlign = 'center'; g.font = `italic 58px ${SERIF}`; g.fillText('dish of the day', w / 2, 128); const bw = w - 130, bh = h - 290, a = im ? im.width / im.height : 0.8, pw = Math.min(bw, bh * a), ph = pw / a, x = (w - pw) / 2, y = 175 + (bh - ph) / 2; g.fillStyle = '#fffaf0'; g.fillRect(x - 12, y - 12, pw + 24, ph + 24);
   if (im) g.drawImage(im, x, y, pw, ph); else { g.save(); g.translate(x, y); sample(g, pw, ph); g.restore(); } g.fillStyle = '#a77b3c'; g.font = `34px ${SERIF}`; g.fillText('❦', w / 2, h - 62);
 }
-function menuRight(g, w, h, p, i) { parchment(g, w, h); g.textAlign = 'center'; g.fillStyle = '#6b3d1f'; g.font = `46px ${SERIF}`; g.fillText(['À la carte', 'Les douceurs', 'Le petit déjeuner', 'Les spécialités', 'Le dessert'][i], w / 2, 128); g.strokeStyle = '#a77b3c'; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2 - 120, 160); g.lineTo(w / 2 + 120, 160); g.stroke(); g.fillStyle = '#3f2817'; fit(g, p.note || '', w / 2, h * 0.5, w - 150, 56, `Georgia, serif`, 1.42, h - 400); g.fillStyle = '#8a6330'; g.font = `italic 32px ${SERIF}`; g.fillText('served warm  ·  price: one smile', w / 2, h - 82); }
+function menuRight(g, w, h, p, i) { parchment(g, w, h); g.textAlign = 'center'; g.fillStyle = '#6b3d1f'; g.font = `46px ${SERIF}`; g.fillText(['À la carte', 'Les douceurs', 'Le petit déjeuner', 'Les spécialités', 'Le dessert'][i], w / 2, 128); g.strokeStyle = '#a77b3c'; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2 - 120, 160); g.lineTo(w / 2 + 120, 160); g.stroke(); g.fillStyle = '#2f1a0c'; fit(g, p.note || '', w / 2, h * 0.5, w - 130, 92, '"Booth Hand", "Segoe Print", cursive', 1.12, h - 330); g.fillStyle = '#8a6330'; g.font = `italic 32px ${SERIF}`; g.fillText('served warm  ·  price: one smile', w / 2, h - 82); }
 function newsTex() { return drawTex(300, 420, (g, w, h) => { g.fillStyle = '#eadfc6'; g.fillRect(0, 0, w, h); g.fillStyle = '#2a221a'; g.textAlign = 'center'; g.font = `bold 34px ${SERIF}`; g.fillText('Le Petit Matin', w / 2, 44); g.fillRect(16, 56, w - 32, 2); g.fillStyle = '#8d8069'; g.fillRect(18, 70, 128, 96); g.fillStyle = 'rgba(42,34,26,.6)'; for (let c = 0; c < 2; c++) for (let y = c ? 72 : 178; y < 404; y += 8) g.fillRect(18 + c * 138, y, rnd(100, 128), 2.5); }); }
 function rugTex() { return drawTex(1024, 768, (g, w, h) => { g.fillStyle = '#5f1f1c'; g.fillRect(0, 0, w, h); for (const [i, c] of [[24, '#c79a56'], [40, '#23392f'], [92, '#c79a56'], [104, '#7a2b24']]) { g.fillStyle = c; g.fillRect(i, i, w - i * 2, h - i * 2); } const d = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * 0.7, y); g.lineTo(x, y + r); g.lineTo(x - r * 0.7, y); g.fill(); }; for (let x = 66; x < w; x += 54) for (const y of [66, h - 66]) d(x, y, 20, '#d8b06c'); for (let y = 66; y < h; y += 53) for (const x of [66, w - 66]) d(x, y, 20, '#d8b06c'); for (let i = 0; i < 9; i++) for (let j = 0; j < 7; j++) { const x = 160 + i * 88, y = 144 + j * 80; d(x, y, 34, (i + j) % 2 ? '#c79a56' : '#2d4a3c'); d(x, y, 18, '#5f1f1c'); } for (const [r, c] of [[230, '#23392f'], [205, '#c79a56'], [190, '#5f1f1c'], [110, '#d8b06c'], [80, '#23392f'], [40, '#c79a56']]) d(w / 2, h / 2, r, c); for (let i = 0; i < 40000; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '255,220,170' : '0,0,0'},.07)`; g.fillRect(rnd(0, w), rnd(0, h), 2, 3); } }); }
 function streetTexture() {   // drawn small and stretched, which gives the hazy, out-of-focus look

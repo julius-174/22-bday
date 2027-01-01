@@ -34,10 +34,9 @@
     background: rgba(20,20,30,.28); backdrop-filter: blur(6px); font-size: 15px; text-shadow: 0 1px 3px rgba(0,0,0,.4); }
   #hud svg { width: 18px; height: 18px; }
   #hint { position: fixed; left: 0; right: 0; bottom: 16%; z-index: 5; text-align: center; font-style: italic; font-size: 17px; text-shadow: 0 1px 6px rgba(0,0,0,.6); pointer-events: none; }
-  #prompt { position: fixed; left: 50%; bottom: 9%; transform: translateX(-50%) scale(.9); z-index: 6; padding: 10px 26px; border-radius: 999px; background: rgba(255,250,240,.88); color: #3d3020;
-    font: italic 18px Georgia, serif; box-shadow: 0 6px 30px rgba(0,0,0,.3); opacity: 0; pointer-events: none; transition: opacity .4s, transform .4s; cursor: pointer; }
-  #prompt.show { opacity: 1; transform: translateX(-50%) scale(1); pointer-events: auto; }
-  #prompt kbd { display: inline-block; font: 700 20px "Segoe UI", Arial, sans-serif; background: #3d3020; color: #fff6e0; border-radius: 7px; padding: 2px 12px; margin: 0 6px; box-shadow: 0 3px 0 #1d150c; }
+  #prompt { position: fixed; left: 50%; bottom: 10%; transform: translateX(-50%); z-index: 6; white-space: nowrap; color: #fff; font-style: italic; font-size: 17px; text-shadow: 0 1px 6px rgba(0,0,0,.6); opacity: 0; pointer-events: none; transition: opacity .4s; cursor: pointer; }
+  #prompt.show { opacity: 1; pointer-events: auto; }
+  #prompt kbd { display: inline-block; font: 700 16px "Segoe UI", Arial, sans-serif; background: rgba(255,250,240,.92); color: #3d3020; text-shadow: none; border-radius: 7px; padding: 2px 12px; margin: 0 6px; box-shadow: 0 2px 0 rgba(0,0,0,.4); }
   #dot { position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: rgba(255,255,255,.85); box-shadow: 0 0 4px rgba(0,0,0,.5); z-index: 5; pointer-events: none; }
 
   /* photo / note viewer */

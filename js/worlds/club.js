@@ -15,7 +15,6 @@ import { createDance } from './club-dance.js';
 import { light, uniforms, HAZE, BEAMS, BAR, BOOTH } from './club-light.js';
 import { Crowd, Human } from './club-people.js';
 import { analyse, Beat } from './club-beat.js';
-import { houseBeat } from './club-song.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, X = 11, Z = 13, H = 6.8, LIFT = 0.1, SCRIPT = '"Cinema Script", "Brush Script MT", cursive';
 const DOOR = { x: 4.5, z: Z }, DRINK = V(-8.0, 1.115, 1.38), HIM = V(-9.02, 0, 0.45), STOOLS = [-4.7, -3.1, -1.5, 0.35, 2.35, 3.75], SEAT = 0.775, STAGE = 1.1;
@@ -26,7 +25,7 @@ export async function createClub(ctx) {
   const hitbox = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false })); m.position.set(x, y, z); scene.add(m); return m; }, usable = (m, hint, use, range = 3) => { m.userData = { hint: typeof hint === 'string' ? () => hint : hint, use, range }; usables.push(m); return m; };
   await pause(0.06, 'getting past the bouncer…'); try { const f = new FontFace('Cinema Script', 'url(fonts/yellowtail.woff2)'); await f.load(); document.fonts.add(f); } catch (e) { console.warn('club: the script font did not load'); }
   const model = (await loadGLB('club')).scene;
-  await pause(0.16, 'feeling out the beat…'); const songUrl = ctx.content.music?.club, song = songUrl ? await ctx.loadMusic(songUrl) : null; let known = null; if (song) try { known = analyse(song); console.log(`club: the song runs at about ${known.bpm.toFixed(1)} beats a minute`); } catch (e) { console.warn('club: could not find the beat', e); } let ownSong = null; if (!song) try { const own = await houseBeat(); ownSong = ctx.ownMusic('club', own.buffer); known = own.beat; } catch (e) { console.warn('club: could not make the beat', e); } const beat = new Beat(known);
+  await pause(0.16, 'feeling out the beat…'); const songUrl = ctx.content.music?.club, song = songUrl ? await ctx.loadMusic(songUrl) : null; let known = null; if (song) try { known = analyse(song); console.log(`club: the song runs at about ${known.bpm.toFixed(1)} beats a minute`); } catch (e) { console.warn('club: could not find the beat', e); } const beat = new Beat(known);
 
   // ---------- materials ----------
   await pause(0.28, 'stocking the bar…');
@@ -155,7 +154,7 @@ export async function createClub(ctx) {
     name: 'club', scene, exposure: 1.18, smear: 1, usables, obstacles: [], beat, crowd, lane, talk,
     spawn: () => ({ x: DOOR.x, z: Z - 1.5, yaw: 0.28 }),
     enter() { inside = true; opening = 1.4; seated = null; shoot = null; last.set(DOOR.x, 0, Z - 1.5); vel.set(0, 0, 0); }, leave() { inside = false; seated = null; inBooth = null; shoot = null; booth.curtain(0); dance.stop(); asked = null; ctx.setPrompt(null); },
-    dance, ownSong, onKey(code) { if (code === 'KeyQ' && inside && !shoot && !inBooth && !seated) dance.start(); },
+    dance, onKey(code) { if (code === 'KeyQ' && inside && !shoot && !inBooth && !seated) dance.start(); },
     groundY: () => LIFT,
     clamp(p) { p.x = clamp(p.x, -X + 0.5, X - 0.6); p.z = clamp(p.z, -Z + 0.5, Z - 0.5); for (const [x0, x1, z0, z1] of boxes) { const a = p.x - x0 + 0.3, b = x1 + 0.3 - p.x, c = p.z - z0 + 0.3, d = z1 + 0.3 - p.z; if (a > 0 && b > 0 && c > 0 && d > 0) { const k = Math.min(a, b, c, d); if (k === a) p.x -= a; else if (k === b) p.x += b; else if (k === c) p.z -= c; else p.z += d; } } if (!seated) for (const s of stools) { const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz); if (d < 0.48 && d > 1e-4) { p.x = s.x + dx / d * 0.48; p.z = s.z + dz / d * 0.48; } } },
     overrideMove(dt) {
@@ -163,7 +162,7 @@ export async function createClub(ctx) {
         const b = inBooth, c = ctx.camera; if (!b.out) { const k0 = b.k; b.k = Math.min(1, b.k + dt / 1.5); const k = smooth(0, 1, b.k), door = tmpA.set(seatAt.x, 1.62, seatAt.z - 1.15); if (k < 0.5) c.position.lerpVectors(b.from, door, smooth(0, 1, k * 2)); else c.position.lerpVectors(door, seatAt, smooth(0, 1, k * 2 - 1)); if (k0 < 1) c.quaternion.slerpQuaternions(b.q, seatQ, smooth(0.15, 1, b.k)); if (b.k >= 1 && !shoot && b.started && ctx.walking()) { b.walk += dt; if (b.walk > 0.15) { b.out = 0.001; sounds.whoosh(); } } else b.walk = 0; }
         else { b.out = Math.min(1, b.out + dt / 0.9); b.k = 1 - b.out; c.position.lerpVectors(seatAt, tmpA.set(seatAt.x + 0.1, 2.0, seatAt.z - 1.35), smooth(0, 1, b.out)); if (b.out >= 1) inBooth = null; } return true; }
       if (!seated) return false; sitK = Math.min(1, sitK + dt / 0.9); const k = smooth(0, 1, sitK); cam.position.lerpVectors(from, tmpA.set(seated.x - 0.02, 1.92, seated.z), k); cam.position.y += Math.sin(k * PI) * 0.06; if (sitK >= 1 && ctx.walking()) { standing += dt; if (standing > 0.15) stand(); } else standing = 0; return true; },
-    onJump() { if (inBooth) return true; if (seated) { if (sitK >= 1) stand(); return true; } return false; }, onUse() { if (nearDoor) { goOut(); return true; } return false; },
+    onJump() { if (inBooth) return true; if (seated) { if (sitK >= 1) stand(); return true; } return false; },
     update(t, dt) {
       clock += dt; beat.update(dt, ctx.songTime()); light.uTime.value = t; light.uKick.value = beat.kick; light.uLevel.value = 0.55 + 0.6 * beat.energy; const pulse = 0.55 + beat.kick * 0.35 + beat.bass * 0.25; light.uWall.value.setRGB(1, 0.27, 0.07).multiplyScalar(pulse * (0.5 + 0.6 * beat.energy)); wallU.uBeats.value = beat.beats; djL.intensity = 6 + beat.kick * 5; for (const f of animated) f(t, dt);
       cam.getWorldDirection(dir); if (dt > 0) { tmpA.copy(cam.position).sub(last).setY(0).divideScalar(dt); if (tmpA.length() > 12) tmpA.set(0, 0, 0); vel.lerp(tmpA, Math.min(1, dt * 8)); last.copy(cam.position); } if (seated) seated.top.rotation.y = eu.setFromQuaternion(cam.quaternion).y + PI;
@@ -172,7 +171,7 @@ export async function createClub(ctx) {
       if (sip.on) { const was = sip.t; sip.t += dt; if (was < 0.95 && sip.t >= 0.95) sounds.sip(); if (sip.t > 0.95 && sip.t < 1.9) { fill = Math.max(0.08, fill - dt * 0.3); pour(); } if (sip.t > 2.9) sip.on = false; } else if (fill < 0.3) { fill = Math.min(1, fill + dt * 0.5); pour(); if (fill < 1 && fill > 0.29) fill = Math.max(fill, 0.3); } else if (refill()) pour();
       const u = sip.on ? smooth(0, 0.8, sip.t) * (1 - smooth(2.05, 2.8, sip.t)) : 0; tmpA.set(0.0, -0.325, -0.43).applyQuaternion(cam.quaternion).add(cam.position); coupe.position.copy(DRINK).lerp(tmpA, u); coupe.position.y += Math.sin(u * PI) * 0.05; eu.set(0, eu.setFromQuaternion(cam.quaternion).y, 0); qa.setFromEuler(eu); qb.setFromAxisAngle(tmpB.set(1, 0, 0), smooth(0.8, 1.15, sip.on ? sip.t : 0) * (1 - smooth(1.8, 2.1, sip.t)) * 0.5); coupe.quaternion.identity().slerp(qa.multiply(qb), u); spotG.material.opacity = 0.3 * (1 - u);
       const nv = note.material.uniforms; nv.uTime.value = t; nv.uOn.value += ((sip.on ? 0 : 1) - nv.uOn.value) * Math.min(1, dt * 2); const nd = Math.hypot(cam.position.x - DRINK.x, cam.position.z - DRINK.z), big = 1 + clamp(nd - 2.2, 0, 12) * 0.16; note.scale.setScalar(0.42 * big); note.position.set(DRINK.x + 0.02, DRINK.y + 0.42 + 0.17 * (big - 1) * 1.5 + clamp(nd - 2.5, 0, 3) * 0.16 + Math.sin(t * 0.9) * 0.015, DRINK.z); note.rotation.y = Math.atan2(cam.position.x - note.position.x, cam.position.z - note.position.z);
-      const n = !seated && Math.hypot(cam.position.x - DOOR.x, cam.position.z - Z) < 1.7 && dir.z > 0.6; nearDoor = n; const say = n ? 'click to go back out' : inside && !dance.busy && !shoot && !inBooth && !seated ? (/\[q\]/i.test(T.dance || '') ? T.dance : 'press [Q] to dance') : null; if (say !== asked) { asked = say; ctx.setPrompt(say); }
+      const n = !seated && Math.hypot(cam.position.x - DOOR.x, cam.position.z - Z) < 1.7 && dir.z > 0.6; nearDoor = n; const say = n ? null : inside && !dance.busy && !shoot && !inBooth && !seated ? (/\[q\]/i.test(T.dance || '') ? T.dance : 'press [Q] to dance') : null; if (say !== asked) { asked = say; ctx.setPrompt(say); }
     },
   };
   function refill() { if (fill >= 1) return false; if (refill.w === undefined) refill.w = 0; if (fill > 0.3 && !refill.on) return false; fill = Math.min(1, fill + 0.01); refill.on = fill < 1; return true; }

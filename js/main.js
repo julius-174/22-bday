@@ -122,7 +122,7 @@ const music = {
     src.start(t0); gain.gain.setValueAtTime(0, t0); gain.gain.linearRampToValueAtTime(1, t0 + fade);
     this.current = { src, gain, url, t0, length: buf.duration };
   },
-  keep(list) { for (const url in this.buffers) if (!list.includes(url) && !url.startsWith('own:')) delete this.buffers[url]; },   // songs of other worlds don't have to stay in memory
+  keep(list) { for (const url in this.buffers) if (!list.includes(url)) delete this.buffers[url]; },   // songs of other worlds don't have to stay in memory
   fadeOut(sec) { const g = this.master.gain, now = this.ctx.currentTime; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + sec); },
   // the record player in the café: quietly pauses and plays the song
   toggle(on = this.paused) { this.paused = !on; const g = this.master.gain, now = this.ctx.currentTime; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(on ? SETTINGS.musicVolume : 0, now + 0.8); return on; },
@@ -164,7 +164,7 @@ $('letterClose').addEventListener('click', closeReader);
 const ctx = {
   renderer, camera, keys, rooms: ROOMS, content: CONTENT, warm, prepare,
   progress: () => {}, goTo, flash, showPhoto, showNote, showLetter,
-  audio: music.ctx, toggleMusic: () => music.toggle(), playMusic: url => music.play(url), loadMusic: url => music.load(url), ownMusic: (name, buf) => { music.buffers['own:' + name] = Promise.resolve(buf); return 'own:' + name; }, canUse: () => canMove(), showStrip,
+  audio: music.ctx, toggleMusic: () => music.toggle(), playMusic: url => music.play(url), loadMusic: url => music.load(url), canUse: () => canMove(), showStrip,
   songTime: () => music.current && !music.paused ? (music.ctx.currentTime - music.current.t0) : null,   // seconds since the world's song started
   walking: () => canMove() && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].some(k => held[k]),
   // the finale's song: the old music fades out, this one plays once. Gives back how long it is (0 without a song)
@@ -219,7 +219,7 @@ async function goTo(name) {
   // fade to the loading screen, build if needed, then fade into the new world
   $('loading').classList.add('show'); setLoading(0.05, name === 'hill' ? 'back to the hill…' : 'opening the door…');
   await wait(600);
-  const w = await buildWorld(name); song = CONTENT.music?.[name] || w.ownSong;
+  const w = await buildWorld(name); song = CONTENT.music?.[name];
   const left = world; enterWorld(w, from); if (left && left !== w) putAway(left); music.keep([CONTENT.music?.hill, song, name === 'balcony' && CONTENT.balcony?.song]);
   if (music.paused) music.toggle(true);
   music.play(song);    // fades in as you arrive, and loops for as long as you stay

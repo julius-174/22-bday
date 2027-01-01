@@ -9,7 +9,7 @@ import { loadGLB } from '../loader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { SETTINGS } from '../settings.js';
 import { makeKey } from './placeholder.js';
-import { NearNotes, fontReady } from './notes.js';
+import { wallNote, fontReady } from './notes.js';
 import * as P from './cafe-parts.js';
 import { Person, acts, walkTo, turnTo } from './cafe-people.js';
 
@@ -47,7 +47,7 @@ export async function createMuseum(ctx) {
   const block = (x0, x1, z0, z1) => boxes.push([x0, x1, z0, z1]);
   const usable = (mesh, hint, use, range = 4) => { mesh.userData = { hint: () => hint, use, range }; usables.push(mesh); return mesh; };
   const hitbox = (w, h, d, x, y, z, ry = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false })); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m; };
-  const V = (x, y, z) => new THREE.Vector3(x, y, z); const notes = new NearNotes(scene, ctx.camera, { range: 6.5 }); await fontReady; animated.push((t, dt) => notes.update(t, dt));
+  const V = (x, y, z) => new THREE.Vector3(x, y, z); await fontReady;
   // flat pieces with texture in metres
   const plane = (mat, w, h, x, y, z, ry, rx = 0, holes = []) => { const s = new THREE.Shape([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(p => new THREE.Vector2(...p))); for (const [cx, cy, hw, hh, round] of holes) { const p = new THREE.Path(), l = cx - hw / 2, r = cx + hw / 2, b = cy - h / 2, t = b + hh; p.moveTo(l, b); if (round) { p.lineTo(l, t - hw / 2); p.absarc(cx, t - hw / 2, hw / 2, Math.PI, 0, true); } else { p.lineTo(l, t); p.lineTo(r, t); } p.lineTo(r, b); p.closePath(); s.holes.push(p); } N.add(mat, new THREE.ShapeGeometry(s, 32), x, y, z, rx, ry); };
 
@@ -118,35 +118,38 @@ export async function createMuseum(ctx) {
   const decor = (x, y, z, ry, w, h) => { const f = clamp(Math.min(w, h) * 0.09, 0.06, 0.16), p = pick(w / h), g = new THREE.PlaneGeometry(w, h), r = (w / h) / p.a, uv = g.attributes.uv; for (let i = 0; i < 4; i++) { if (r < 1) uv.setX(i, 0.5 + (uv.getX(i) - 0.5) * r); else uv.setY(i, 0.5 + (uv.getY(i) - 0.5) / r); } N.addM(p.m, g, pose(x, y, z, ry, 0, 0, 0.035)); N.addM(nextArt++ % 3 ? Q.gold : Q.goldDark, moulding(w, h, f, 0.09), pose(x, y, z, ry)); };
   // the two downloaded frames come with their own paintings
   const f1 = P.fromModel(glb, 'fancy_picture_frame_01'), f2 = P.fromModel(glb, 'fancy_picture_frame_02'), hung = (b, x, y, z, ry, s) => N.merge(b, pose(x, y, z, ry).multiply(new THREE.Matrix4().makeScale(s, s, s)));
-  const spots = { special: [[0, 3.55, az + 0.16, 0, 1.5]], hall: [], sculpture: [], fossil: [] };
+  // each place for a photo: [x, y, z, which way it faces, biggest size, the free wall for its note, the little pictures that
+  // hang there when there is no note]. Free wall = [side: -1 left, 1 right, 0 underneath; widest, tallest]
+  const spots = { special: [[0, 3.95, az + 0.16, 0, 1.5, [0, 2.6, 1.15]]], hall: [], sculpture: [], fossil: [] };
   // each wall is a patchwork; the big eye-level places are for her photos
   for (const side of [-1, 1]) for (let b = 0; b < 6; b++) {
     const c = -Z + (b + 0.5) * BAY, ry = -side * Math.PI / 2, x = side * (X - 0.01), f = (b + (side > 0)) % 2 ? 1 : -1, put = (dz, y, w, h) => decor(x, y, c + dz * f, ry, w, h);
     if (Math.abs(c - DOOR.z) < 1) { put(-2.45, 2.3, 0.95, 1.35); put(2.45, 2.3, 1.0, 1.3); put(0, 5.15, 2.9, 1.8); put(-2.5, 4.75, 1.1, 1.5); put(2.5, 4.75, 1.1, 1.5); continue; }
-    spots.hall.push([x, 2.12, c - 1.65 * f, ry, 1.75]); put(0.42, 1.6, 0.8, 0.95); put(0.42, 2.8, 0.8, 0.8); put(2.25, 2.3, 1.55, 2.0);
+    spots.hall.push([x, 2.12, c - 1.65 * f, ry, 1.75, [f * side, 1.62, 2.6], () => { put(0.42, 1.6, 0.8, 0.95); put(0.42, 2.8, 0.8, 0.8); }]); put(2.25, 2.3, 1.55, 2.0);
     if (b % 2) { put(-1.75, 4.75, 2.5, 1.7); put(0.85, 4.75, 1.35, 1.75); hung(f2, x, 4.75, c + 2.45 * f, ry, 2.0); } else { put(-2.3, 4.75, 1.3, 1.8); put(-0.35, 4.75, 1.75, 1.35); put(2.05, 4.75, 2.1, 1.65); }
     put(-1.95, 6.6, 1.9, 1.15); hung(f1, x, 6.6, c + 0.15 * f, ry, 2.45); put(2.25, 6.6, 1.8, 1.15);
   }
-  for (const s of [-1, 1]) { spots.hall.push([s * 5.1, 2.35, -Z + 0.01, 0, 1.9]); decor(s * 4.0, 5.3, -Z + 0.01, 0, 1.3, 1.6); decor(s * 6.1, 5.3, -Z + 0.01, 0, 1.7, 2.1); decor(s * 3.3, 2.4, Z - 0.01, Math.PI, 1.5, 1.9); decor(s * 5.7, 2.4, Z - 0.01, Math.PI, 2.0, 1.5); decor(s * 4.5, 5.2, Z - 0.01, Math.PI, 2.8, 2.0); } decor(0, 5.6, Z - 0.01, Math.PI, 3.2, 2.2);
+  for (const s of [-1, 1]) { spots.hall.push([s * 5.1, 2.35, -Z + 0.01, 0, 1.75, [s, 1.45, 2.6]]); decor(s * 4.0, 5.3, -Z + 0.01, 0, 1.3, 1.6); decor(s * 6.1, 5.3, -Z + 0.01, 0, 1.7, 2.1); decor(s * 3.3, 2.4, Z - 0.01, Math.PI, 1.5, 1.9); decor(s * 5.7, 2.4, Z - 0.01, Math.PI, 2.0, 1.5); decor(s * 4.5, 5.2, Z - 0.01, Math.PI, 2.8, 2.0); } decor(0, 5.6, Z - 0.01, Math.PI, 3.2, 2.2);
   spots.hall.sort((a, b) => b[2] - a[2] || a[0] - b[0]);   // the nearest to the door fill first
-  for (const z of [-15.1, -10.5, -5.9]) spots.sculpture.push([-ROOM.x1 + 0.01, 2.2, z, Math.PI / 2, 1.7]); spots.sculpture.push([-14, 2.2, ROOM.z1 - 0.01, Math.PI, 1.8]);
-  spots.fossil.push([10.6, 2.1, ROOM.z0 + 0.01, 0, 1.5], [17.6, 2.1, ROOM.z0 + 0.01, 0, 1.5], [14, 2.1, ROOM.z1 - 0.01, Math.PI, 1.7]);
-  for (const [z, w, h] of [[-12.8, 1.0, 1.4], [-8.2, 1.0, 1.4]]) decor(-ROOM.x1 + 0.01, 2.2, z, Math.PI / 2, w, h); for (const x of [-11, -17]) { decor(x, 2.3, ROOM.z1 - 0.01, Math.PI, 1.9, 1.4); }
-  // her photos: a wide gold frame and a brass picture light. The note appears beside the one you look at
+  for (const z of [-15.7, -11.5, -7.2]) spots.sculpture.push([-ROOM.x1 + 0.01, 2.2, z, Math.PI / 2, 1.6, [-1, 1.75, 2.7], () => { if (z < -8) decor(-ROOM.x1 + 0.01, 2.2, z + 2.1, Math.PI / 2, 1.0, 1.4); }]);
+  spots.sculpture.push([-14, 2.2, ROOM.z1 - 0.01, Math.PI, 1.8, [1, 2.2, 2.7], () => decor(-17, 2.3, ROOM.z1 - 0.01, Math.PI, 1.9, 1.4)]); decor(-11, 2.3, ROOM.z1 - 0.01, Math.PI, 1.9, 1.4);
+  spots.fossil.push([11.0, 2.1, ROOM.z0 + 0.01, 0, 1.3, [-1, 1.4, 2.3]], [17.0, 2.1, ROOM.z0 + 0.01, 0, 1.3, [1, 1.4, 2.3]], [14, 2.1, ROOM.z1 - 0.01, Math.PI, 1.7, [1, 2.0, 2.6]]);
+  // her photos: a wide gold frame and a brass picture light. Its note hangs right beside it
   const used = { special: [], hall: [], sculpture: [], fossil: [] }, rest = []; for (const p of list) (used[p.where] && used[p.where].length < spots[p.where].length ? used[p.where] : rest).push(p);
   for (const p of rest) { const k = Object.keys(used).find(s => used[s].length < spots[s].length); if (k) used[k].push(p); else console.warn('museum: no room left for', p.photo); }
   if (!list.length) for (const k in used) while (used[k].length < spots[k].length) used[k].push({ sample: true, note: 'your note goes here' });
   const image = p => p.photo ? new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => { console.warn(`museum: couldn't load "${p.photo}", check the name in content.js`); r(null); }; i.src = p.photo; }) : Promise.resolve(null);
   const coneT = drawTex(128, 128, (g, w) => { const r = g.createRadialGradient(64, 40, 2, 64, 58, 62); r.addColorStop(0, 'rgba(255,214,150,.6)'); r.addColorStop(0.55, 'rgba(255,214,150,.2)'); r.addColorStop(1, 'rgba(255,214,150,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }), coneM = new THREE.MeshBasicMaterial({ map: coneT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 }), views = [];
-  const hang = async (p, [x, y, z, ry, max], special) => {
+  const hang = async (p, [x, y, z, ry, max, [side, nw, nh]], special) => {
     const im = await image(p), a = im ? clamp(im.width / im.height, 0.5, 2) : 1.25, w = a > 1 ? max : max * a, h = w / a, f = 0.15, g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g);
     const b = new Batch(); b.add(Q.gold, moulding(w + 0.1, h + 0.1, f, 0.12)); b.add(M.paper, new THREE.PlaneGeometry(w + 0.12, h + 0.12), 0, 0, 0.03); if (!special) { b.add(M.brass, tube([[0, h / 2 + 0.2, 0.05], [0, h / 2 + 0.36, 0.12], [0, h / 2 + 0.36, 0.26]], 0.012, 12)); b.add(M.brass, cyl(0.03, 0.03, Math.min(0.7, w * 0.6), 12), 0, h / 2 + 0.34, 0.27, 0, 0, Math.PI / 2); } g.add(b.build(false));
     const t = im ? fitTex(im) : drawTex(600, 480, sample), ph = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: '#bdb6ac' })); ph.position.z = 0.04; g.add(ph);
     if (!special) { const c = new THREE.Mesh(new THREE.PlaneGeometry(w + 1.9, h + 2.0), coneM); c.position.set(0, 0.05, 0.015); c.renderOrder = 3; g.add(c); }
-    notes.add(p.note, V(x + Math.sin(ry) * 0.1, Math.min(y, 2.6), z + Math.cos(ry) * 0.1), w / 2 + 0.2);
+if (p.note) {   // a label in a slim gold frame that grows with the writing
+      const n = wallNote(p.note, nw, nh, { size: 2.1, bright: 0.88, style: 'plaque' }), { w: lw, h: lh } = n.userData, lift = Math.max(0, lh / 2 + 0.72 - y), rim = new Batch(); n.position.set(side * (w / 2 + 0.34 + lw / 2), side ? Math.max(lift, 0) : -(h / 2 + 0.34 + lh / 2), 0.04); rim.add(Q.gold, moulding(lw, lh, 0.055, 0.06)); const r = rim.build(false); r.position.set(n.position.x, n.position.y, 0); g.add(n, r); }
     usable(hitbox(w + 0.3, h + 0.9, 0.2, x + Math.sin(ry) * 0.05, y - 0.2, z + Math.cos(ry) * 0.05, ry), '', p.photo ? () => ctx.showPhoto(p.photo, '') : null, 5.5);
   };
-  for (const k in spots) spots[k].forEach((s, i) => { if (used[k][i]) hang(used[k][i], s, k === 'special'); else if (k !== 'special') decor(s[0], s[1], s[2], s[3], s[4] * 0.95, s[4] * 0.78); });
+  for (const k in spots) spots[k].forEach((s, i) => { if (!used[k][i]?.note && s[6]) s[6](); if (used[k][i]) hang(used[k][i], s, k === 'special'); else if (k !== 'special') decor(s[0], s[1], s[2], s[3], s[4] * 0.95, s[4] * 0.78); });
   await pause(0.68, 'waking up the T. rex…');
 
   // ---------- the T. rex, on a long plinth behind ropes ----------
@@ -161,7 +164,7 @@ export async function createMuseum(ctx) {
   const allPosts = [...posts], rope = ([x0, z0], [x1, z1]) => { const p = []; for (let i = 0; i <= 8; i++) { const k = i / 8; p.push([x0 + (x1 - x0) * k, 0.9 - 0.2 * Math.sin(k * Math.PI), z0 + (z1 - z0) * k]); } S.add(Q.red, tube(p, 0.024, 18, 8)); };
   for (const s of [0, 6]) for (let i = 0; i < 5; i++) rope(posts[s + i], posts[s + i + 1]); rope(posts[0], posts[12]); rope(posts[12], posts[6]); rope(posts[5], posts[13]); rope(posts[13], posts[11]);
   // reading stands, like the ones in the picture
-  const stand = (x, z, ry, text) => { const g = new THREE.Group(), b = new Batch(); b.add(M.iron, box(0.6, 0.015, 0.45), 0, 0.01, 0); for (const s of [-0.12, 0.12]) b.add(M.iron, cyl(0.016, 0.016, 0.95, 10), s, 0.48, 0); b.add(M.black, box(0.78, 0.02, 0.5), 0, 0.98, 0.02, 0.6); g.add(b.build()); const p = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.46).rotateX(-Math.PI / 2), std({ map: drawTex(740, 460, (k, W, H2) => { k.fillStyle = '#f4eee0'; k.fillRect(0, 0, W, H2); const [head, ...more] = String(text).split('\n'); k.fillStyle = '#2c3a4e'; k.textAlign = 'center'; fit(k, head, W / 2, 110, W - 80, 60, SERIF, 1.1, 130); k.fillStyle = '#a8833f'; k.fillRect(W / 2 - 80, 170, 160, 4); k.fillStyle = '#4a4238'; fit(k, more.join('\n'), W / 2, 305, W - 90, 40, SERIF, 1.35, 230); }), roughness: 0.6 })); p.position.set(0, 0.992, 0.027); p.rotation.x = 0.6; g.add(p); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g); circles.push([x, z, 0.3]); notes.add(text, V(x, 1.22, z), 0.4, { above: true }); };
+  const stand = (x, z, ry, text) => { const g = new THREE.Group(), b = new Batch(); b.add(M.iron, box(0.6, 0.015, 0.45), 0, 0.01, 0); for (const s of [-0.12, 0.12]) b.add(M.iron, cyl(0.016, 0.016, 0.95, 10), s, 0.48, 0); b.add(M.black, box(0.78, 0.02, 0.5), 0, 0.98, 0.02, 0.85); g.add(b.build()); const p = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.46).rotateX(-Math.PI / 2), std({ map: drawTex(740, 460, (k, W, H2) => { k.fillStyle = '#f4eee0'; k.fillRect(0, 0, W, H2); const [head, ...more] = String(text).split('\n'); k.fillStyle = '#2c3a4e'; k.textAlign = 'center'; fit(k, head, W / 2, 110, W - 80, 60, SERIF, 1.1, 130); k.fillStyle = '#a8833f'; k.fillRect(W / 2 - 80, 170, 160, 4); k.fillStyle = '#2f2820'; fit(k, more.join('\n'), W / 2, 310, W - 70, 54, SERIF, 1.3, 240); }), roughness: 1 })); Object.assign(p.material, { emissiveMap: p.material.map, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.3 }); p.position.set(0, 0.99, 0.031); p.rotation.x = 0.85; g.add(p); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g); circles.push([x, z, 0.3]); };
   stand(1.5, 8.9, 0.12, content.museum?.sign || 'Tyrannosaurus rex'); stand(-4.6, 11.8, 0.5, 'The great hall\nlook up'); stand(11.2, -7.2, 0.7, 'Triceratops\nshown just as she was found,\nasleep in the sand for 66 million years'); stand(-10.6, -13.4, 2.2, 'The sculpture room\nplease don’t touch the horse');
   const leather = new Batch(); leather.add(M.black, soft(0.75, 0.16, 2.3, 0.05), 0, 0.42, 0); for (let i = -2; i <= 2; i++) leather.add(M.black, cyl(0.012, 0.012, 0.004, 10), 0, 0.502, i * 0.42); for (const s of [-1, 1]) { leather.add(M.steel, box(0.6, 0.03, 0.05), 0, 0.02, s * 0.85); for (const e of [-0.28, 0.28]) leather.add(M.steel, box(0.04, 0.34, 0.05), e, 0.18, s * 0.85); }
   const benches = [[0, 14.6], [0, -13.2]]; for (const [x, z] of benches) { S.merge(leather, at(x, 0, z)); block(x - 0.4, x + 0.4, z - 1.2, z + 1.2); }
@@ -233,11 +236,11 @@ export async function createMuseum(ctx) {
   const mir = scene.children.find(o => o.isReflector); if (mir) mir.visible = false; people.forEach(p => { p.group.visible = false; });
   const target = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), cube = new THREE.CubeCamera(0.1, 100, target); cube.position.set(3.5, 3, 9); await ctx.warm(scene, 256); cube.update(ctx.renderer, scene); const pm = new THREE.PMREMGenerator(ctx.renderer); scene.environment = pm.fromCubemap(target.texture).texture; pm.dispose(); target.dispose(); if (mir) mir.visible = true; people.forEach(p => { p.group.visible = true; }); sky.shadow.needsUpdate = true;
 
-  const cam = ctx.camera, dir = V(0, 0, 0), m = 0.4; let nearDoor = false;
+  const cam = ctx.camera, dir = V(0, 0, 0), m = 0.4;
   return {
     name: 'museum', scene, exposure: 1.18, usables, obstacles: circles,
     spawn: () => ({ x: 0, z: Z - 2.2, yaw: 0 }),
-    enter() { opening = 1.5; }, leave() { ctx.setPrompt(null); },
+    enter() { opening = 1.5; }, leave() {},
     groundY: () => 0,
     clamp(p) {
       for (const [x0, x1, z0, z1] of boxes) { const a = p.x - x0 + 0.32, b = x1 + 0.32 - p.x, c = p.z - z0 + 0.32, d = z1 + 0.32 - p.z; if (a > 0 && b > 0 && c > 0 && d > 0) { const k = Math.min(a, b, c, d); if (k === a) p.x -= a; else if (k === b) p.x += b; else if (k === c) p.z -= c; else p.z += d; } }
@@ -247,11 +250,11 @@ export async function createMuseum(ctx) {
       else if (p.z < -Z + m) { if (ax < half) { p.x = clamp(p.x, -half + m, half - m); p.z = Math.max(p.z, az + 0.6); } else p.z = -Z + m; }
       p.z = Math.min(p.z, Z - m);
     },
-    onUse() { if (nearDoor) { goOut(); return true; } return false; },
+    
     update(t, dt) {
       for (const f of animated) f(t, dt); for (const p of people) p.update(t, dt, cam.position);
       const c = cam.position; rooms.forEach((g, i) => { const s = i ? 1 : -1; g.visible = c.x * s > 7.5 || (c.x * -s < 7.5 && Math.abs(c.z - DOOR.z) < 12); });
-      cam.getWorldDirection(dir); const n = Math.hypot(cam.position.x, cam.position.z - Z) < 2.6 && dir.z > 0.55; if (n !== nearDoor) { nearDoor = n; ctx.setPrompt(n ? 'click to go back out' : null); }
+       
     },
   };
 }
