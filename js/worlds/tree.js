@@ -5,13 +5,14 @@
 // =====================================================================
 import * as THREE from 'three';
 import { makeKey, makeExitDoor } from './placeholder.js';
+import { noteCard, fontReady } from './notes.js';
 
 // ---- settings for this world ----
 const TREE = {
   maxPhotos: 15,
   photoRing: 4.7,          // how far from the trunk the photos hang
   photoHeight: 1.72,       // centre of each photo, about eye level
-  grass: 70000,
+  grass: 62000,
   butterflies: 12,
   fireflies: 160,
   gardenRadius: 15.5,      // where you can walk
@@ -21,6 +22,7 @@ const TREE = {
 let seed = 7;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 const rr = (a, b) => a + rnd() * (b - a);
+const smoothK = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const pick = a => a[Math.floor(rnd() * a.length)];
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -53,7 +55,7 @@ export async function createTree(ctx) {
   const scene = new THREE.Scene();
   const usables = [], obstacles = [], animated = [];
   const loader = new THREE.TextureLoader();
-  const load = async (n, srgb) => { const t = await loader.loadAsync(`textures/${n}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const load = async (n, srgb) => { const t = await loader.loadAsync(`textures/${n}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   ctx.progress(0.1, 'walking into the garden');
   const [barkMap, barkNor, groundMap, groundNor] = await Promise.all([load('rock_diff', true), load('rock_nor'), load('ground_diff', true), load('ground_nor')]);
   const sunDir = new THREE.Vector3(-0.82, 0.07, -0.56).normalize();   // a low sun in the west
@@ -72,9 +74,9 @@ export async function createTree(ctx) {
       void main(){
         vec3 d = normalize(vDir);
         float y = clamp(d.y, -0.2, 1.0), s = max(dot(d, uSun), 0.0);
-        vec3 zen = vec3(0.10, 0.12, 0.30), mid = vec3(0.42, 0.30, 0.55), hor = vec3(1.25, 0.62, 0.42);
+        vec3 zen = vec3(0.022, 0.032, 0.125), mid = vec3(0.30, 0.215, 0.46), hor = vec3(1.25, 0.62, 0.42);
         vec3 c = mix(hor, mid, smoothstep(0.0, 0.22, y));
-        c = mix(c, zen, smoothstep(0.18, 0.75, y));
+        c = mix(c, zen, smoothstep(0.14, 0.62, y));
         c += vec3(1.4, 0.75, 0.35) * pow(s, 6.0) * 0.8 * (1.0 - smoothstep(0.0, 0.4, y));   // glow around the sun
         c += vec3(4.0, 2.6, 1.4) * smoothstep(0.9985, 0.9993, s);                              // the sun's disc
         // thin streaky clouds near the horizon, lit pink and gold on the sun side
@@ -83,17 +85,16 @@ export async function createTree(ctx) {
         cl *= smoothstep(0.02, 0.1, y) * (1.0 - smoothstep(0.3, 0.55, y));
         vec3 cloudCol = mix(vec3(0.55, 0.38, 0.58), vec3(1.5, 0.85, 0.6), pow(s, 2.0));
         c = mix(c, cloudCol, cl * 0.75);
-        // a few early stars higher up, gently twinkling
-        vec2 sp = vec2(atan(d.z, d.x) * 120.0, asin(clamp(d.y, -1.0, 1.0)) * 240.0);
-        float st = step(0.9965, h(floor(sp))) * smoothstep(0.35, 0.7, y) * (1.0 - cl);
-        st *= 0.6 + 0.4 * sin(uTime * 2.0 + h(floor(sp) + 3.0) * 30.0);
-        c += vec3(st) * 1.6;
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   }));
   sky.frustumCulled = false; sky.renderOrder = -1; scene.add(sky);
+  // lots of twinkling stars, thinning out towards the glow of the sunset
+  { const n = 4200, p = new Float32Array(n * 3), a = new Float32Array(n * 3), v = new THREE.Vector3(), c = new THREE.Color(), cs = new Float32Array(n * 3); for (let i = 0; i < n; i++) { do v.set(rr(-1, 1), rr(0.06, 1), rr(-1, 1)); while (v.lengthSq() > 1 || v.lengthSq() < 0.05); v.normalize(); const low = smoothK(0.05, 0.3, v.y), west = 1 - 0.85 * smoothK(0.55, 0.97, v.dot(sunDir)), b = Math.pow(rnd(), 9); v.multiplyScalar(850).toArray(p, i * 3); a.set([2.7 + b * 6.5, rr(0, 60), (0.7 + 0.8 * rnd() + b * 4) * low * west], i * 3); c.set(pick(['#ffffff', '#dfe8ff', '#fff0d8', '#ffe3ee'])).toArray(cs, i * 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aS', new THREE.BufferAttribute(a, 3)); g.setAttribute('color', new THREE.BufferAttribute(cs, 3)); const u = { uTime: { value: 0 }, uPx: { value: 1 } };
+    const stars = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'attribute vec3 aS, color; uniform float uTime, uPx; varying vec3 vC; void main(){ vC = color * aS.z * (.68 + .32 * sin(uTime * (.9 + fract(aS.y) * 2.) + aS.y)); gl_Position = (projectionMatrix * modelViewMatrix * vec4(position, 1.)).xyww; gl_PointSize = aS.x * uPx; }', fragmentShader: 'varying vec3 vC; void main(){ vec2 q = gl_PointCoord - .5; float d = length(q); gl_FragColor = vec4(vC * (exp(-d * d * 30.) + .25 * max(0., .5 - d) * max(0., 1. - 14. * min(abs(q.x), abs(q.y)))), 1.); }' })); stars.frustumCulled = false; stars.renderOrder = -0.99; scene.add(stars); animated.push(t => { u.uTime.value = t; u.uPx.value = ctx.renderer.domElement.height / 1000; stars.position.copy(ctx.camera.position); }); }
   const hazeCol = new THREE.Color(0.95, 0.55, 0.45);
 
   // ===== light =====
@@ -210,7 +211,7 @@ export async function createTree(ctx) {
   animated.push(t => { leafTime.value = t; });
 
   // ===== photos hanging on strings, each note floating clearly beside it =====
-  await step(0.68, 'hanging the photos');
+  await step(0.68, 'hanging the photos'); await fontReady;
   let photos = (ctx.content.photos?.tree || []).slice(0, TREE.maxPhotos);
   const placeholders = !photos.length;
   if (placeholders) photos = Array.from({ length: 10 }, (_, i) => ({ photo: '', note: 'your note for this photo goes here', n: i + 1 }));
@@ -228,32 +229,29 @@ export async function createTree(ctx) {
     const pivot = new THREE.Group(); pivot.position.copy(out).multiplyScalar(TREE.photoRing).setY(top); pivot.lookAt(pivot.position.clone().add(out)); scene.add(pivot);
     // the sway goes on a child group, so it never fights the facing that lookAt() set (that flipped some photos upside down)
     const sway = new THREE.Group(); pivot.add(sway);
-    const len = top - TREE.photoHeight - 0.33;
-    const str = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, len, 4), stringMat); str.position.y = -len / 2; sway.add(str);
-    const card = new THREE.Group(); card.position.y = -len - 0.33; sway.add(card);
-    const peg = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.07, 0.02), pegMat); peg.position.y = 0.33; card.add(peg);
+    const str = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 1, 4), stringMat); sway.add(str);
+    const card = new THREE.Group(); sway.add(card);
+    const peg = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.07, 0.03), pegMat); card.add(peg);
     const frameMat = new THREE.MeshStandardMaterial({ color: '#fbf8f1', roughness: 0.85 });
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.008), frameMat); frame.castShadow = true; card.add(frame);
-    const picMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7 });
-    const pic = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), picMat); pic.position.set(0, 0.04, 0.005); card.add(pic);
-    const back = pic.clone(); back.rotation.y = Math.PI; back.position.z = -0.005; card.add(back);   // the photo shows from behind too
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.008), frameMat); frame.castShadow = true; card.add(frame);
+    const picMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7, emissive: '#ffffff', emissiveIntensity: 0.34 }), show = m => { picMat.map = picMat.emissiveMap = m; picMat.needsUpdate = true; };
+    // the same picture on both sides, the right way round from each
+    const pic = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), picMat); card.add(pic);
+    const back = new THREE.Mesh(pic.geometry, picMat); back.rotation.y = Math.PI; card.add(back);
+    // the white frame takes the shape of the photo (nothing is cut off)
+    let wide = 0.6; const shape = ar => { const w = ar > 1 ? 0.62 : 0.62 * ar, h = ar > 1 ? 0.62 / ar : 0.62; wide = w + 0.09; frame.scale.set(w + 0.09, h + 0.2, 1); pic.scale.set(w, h, 1); back.scale.copy(pic.scale); pic.position.set(0, 0.055, 0.005); back.position.set(0, 0.055, -0.005); const half = (h + 0.2) / 2, len = top - TREE.photoHeight - half; str.scale.y = len; str.position.y = -len / 2; card.position.y = -len - half; peg.position.y = half; place(); };
+    // the note hangs beside it: as tall as the text needs, and also readable from both sides
+    const noteG = new THREE.Group(), nb = new THREE.Vector3(), slot = 2 * TREE.photoRing * Math.sin(stepA / 2); scene.add(noteG); let nw = 0;
+    function place() { if (!nw) return; nb.copy(out).multiplyScalar(TREE.photoRing).addScaledVector(tangent, wide / 2 + nw / 2 + 0.05).setY(Math.max(TREE.photoHeight, nh / 2 + 0.35)); noteG.position.copy(nb); noteG.lookAt(nb.clone().add(out)); }
+    let nh = 0; if (ph.note) { const n = noteCard(ph.note, { maxW: Math.min(1.15, Math.max(0.6, slot - 0.85)), maxH: 2.1, minW: 0.5, shape: 0.9 }); nw = n.w; nh = n.h; const m = new THREE.MeshBasicMaterial({ map: n.map, transparent: true, color: '#e6dfd2' }), g = new THREE.PlaneGeometry(n.w, n.h); for (const s of [1, -1]) { const q = new THREE.Mesh(g, m); q.position.z = s * 0.003; if (s < 0) q.rotation.y = Math.PI; noteG.add(q); } }
+    shape(1);
     if (ph.photo) {
-      loader.load(ph.photo, tex => {   // fit the photo inside the square without stretching it
-        tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-        const ar = tex.image.width / tex.image.height;
-        if (ar > 1) { tex.repeat.set(1 / ar, 1); tex.offset.set((1 - 1 / ar) / 2, 0); } else { tex.repeat.set(1, ar); tex.offset.set(0, (1 - ar) / 2); }
-        picMat.map = tex; picMat.needsUpdate = true;
-      }, undefined, () => { console.warn(`wishing tree: couldn't load "${ph.photo}" — check the file name in content.js`); picMat.map = placeholderTex(i + 1); picMat.needsUpdate = true; });
-    } else picMat.map = placeholderTex(ph.n || i + 1);
-    usable(pic, () => 'click to look at this photo', () => ctx.showPhoto(ph.photo, ph.note));
-    usable(back, () => 'click to look at this photo', () => ctx.showPhoto(ph.photo, ph.note));
-    // the note floats beside the photo, along the circle, so notes never overlap each other or the photos
-    const noteMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.42), new THREE.MeshBasicMaterial({ map: noteTex(ph.note), transparent: true, side: THREE.DoubleSide, toneMapped: true }));
-    const nb = out.clone().multiplyScalar(TREE.photoRing + 0.05).addScaledVector(tangent, 0.62).setY(TREE.photoHeight - 0.02);
-    noteMesh.position.copy(nb); noteMesh.lookAt(nb.clone().add(out)); scene.add(noteMesh);
-    usable(noteMesh, () => 'click to read the note', () => ctx.showPhoto(ph.photo, ph.note));
+      const im = new Image(); im.onload = () => { const k = Math.min(1, 900 / Math.max(im.width, im.height)); show(canvasTex(Math.round(im.width * k), Math.round(im.height * k), (g, w, h) => g.drawImage(im, 0, 0, w, h))); shape(im.width / im.height); };
+      im.onerror = () => { console.warn(`wishing tree: couldn't load "${ph.photo}" — check the file name in content.js`); show(placeholderTex(i + 1)); }; im.src = ph.photo;
+      for (const q of [pic, back]) usable(q, () => 'click to see the photo bigger', () => ctx.showPhoto(ph.photo, ''));
+    } else show(placeholderTex(ph.n || i + 1));
     const phase = rr(0, 6.28);
-    hangs.push({ sway, noteMesh, nb, phase });
+    hangs.push({ sway, noteMesh: noteG, nb, phase });
   });
   animated.push(t => {
     for (const h of hangs) {
@@ -265,17 +263,6 @@ export async function createTree(ctx) {
     return canvasTex(256, 256, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, `hsl(${(n * 47) % 360},45%,70%)`); gr.addColorStop(1, `hsl(${(n * 47 + 60) % 360},40%,45%)`);
       g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.9)'; g.font = 'italic 28px Georgia'; g.textAlign = 'center'; g.fillText('your photo', w / 2, h / 2 - 4); g.fillText('here', w / 2, h / 2 + 28);
-    });
-  }
-  function noteTex(text) {
-    return canvasTex(512, 348, (g, w, h) => {
-      g.fillStyle = 'rgba(255,248,228,0.95)'; g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 22); g.fill();
-      g.strokeStyle = 'rgba(190,150,100,.6)'; g.lineWidth = 3; g.stroke();
-      g.fillStyle = '#4a3a28'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      let size = 34, lines;
-      do { g.font = `${size}px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive`; lines = wrapText(g, text, w * 0.82); size -= 2; } while (lines.length * size * 1.35 > h * 0.8 && size > 16);
-      const lh = (size + 2) * 1.3;
-      lines.forEach((l, i) => g.fillText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * lh));
     });
   }
   function usable(obj, hint, use, range = 4) { obj.userData = { hint, use, range }; usables.push(obj); }
@@ -350,7 +337,7 @@ export async function createTree(ctx) {
   // ===== the lawn: grass, flowers, a hedge with string lights, stepping stones =====
   await step(0.84, 'planting the flowers');
   const grassTime = { value: 0 };
-  const blade = new THREE.PlaneGeometry(0.05, 1, 1, 4); blade.translate(0, 0.5, 0);
+  const blade = new THREE.PlaneGeometry(0.056, 1, 1, 2); blade.translate(0, 0.5, 0);
   const grassMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, side: THREE.DoubleSide });
   grassMat.onBeforeCompile = sh => {
     sh.uniforms.uTime = grassTime;

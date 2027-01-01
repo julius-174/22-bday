@@ -76,7 +76,7 @@ function hillHeight(x, z) {
   if (r <= lip) { const k = (r - PLATEAU_R) / (lip - PLATEAU_R); return HILL_TOP + bumps * (1 - k) - 4.5 - k * 3 - k * k * 14; }
   const base = lip + 190 + e * 50;
   const k = Math.min(1, (r - lip) / (base - lip));
-  const cliff = 10 + (HILL_TOP - 25) * (1 - Math.pow(k, 0.5));
+  const cliff = 10 + (HILL_TOP - 25) * (1 - Math.pow(k, 0.5)) - 12 * smooth(0.72, 1, k);   // the foot of the hill dips under the meadow
   const rock = fbm(x * 0.018 + 3, z * 0.018, 4) * 22 * Math.sin(Math.min(1, k) * Math.PI) + noise(a * 38, r * 0.04) * 7 * (1 - k);
   return Math.max(cliff + rock, terrainHeight(x, z) - 2);
 }
@@ -176,7 +176,7 @@ async function loadTextures(progress) {
   const loader = new THREE.TextureLoader();
   let done = 0;
   await Promise.all(names.map(async name => {
-    const t = await loader.loadAsync(`textures/${name}.jpg`);
+    const t = await loader.loadAsync(`textures/${name}.${name === 'sky' ? 'jpg' : 'webp'}`);
     if (name === 'sky') {
       t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;   // no mipmaps: avoids a seam in the sky
     } else {
@@ -191,9 +191,10 @@ async function loadTextures(progress) {
 }
 
 // every built-in material goes through here so it gets the haze uniform and the sky light
-function std(params, extra) {
+function std({ key = '', ...params }, extra) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, envMapIntensity: SETTINGS.skyLight, ...params });
   m.onBeforeCompile = sh => { sh.uniforms.uFogSun = fogU.uFogSun; sh.uniforms.uFogTime = fogU.uFogTime; if (extra) extra(sh); };
+  m.customProgramCacheKey = () => 'hill' + key + (extra ? extra.toString() : '');   // so that different materials never share one shader by mistake
   return m;
 }
 
@@ -211,7 +212,7 @@ function triMat(o) {
     tB: { value: TEX[o.tex2 + '_diff'] }, nB: { value: TEX[o.tex2 + '_nor'] },
     sB: { value: o.scale2 }, cB: { value: new THREE.Color(o.tint2 || '#ffffff') }, satB: { value: o.sat2 ?? 1 }, avgB: { value: TEX_AVG[o.tex2] }, bB: { value: o.bump2 ?? 1 },
   });
-  const m = std({ color: '#ffffff', roughness: o.roughness ?? 0.92, vertexColors: !!o.vertexColors, map: o.map || null }, sh => {
+  const m = std({ key: two ? 'two' : 'one', color: '#ffffff', roughness: o.roughness ?? 0.92, vertexColors: !!o.vertexColors, map: o.map || null }, sh => {
     Object.assign(sh.uniforms, u);
     if (two) sh.defines = { ...sh.defines, TRI_TWO: '' };
     sh.vertexShader = sh.vertexShader
@@ -362,7 +363,7 @@ function makeCanvasTextures() {
 //  far terrain: plains, fields, mountains, lakes
 // =====================================================================
 function buildTerrain() {
-  const geo = new THREE.PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE, 640, 640);
+  const geo = new THREE.PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE, 420, 420);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3);
   const c = new THREE.Color(), rock = new THREE.Color('#8f948a'), shore = new THREE.Color('#c9c09a'), white = new THREE.Color('#ffffff');

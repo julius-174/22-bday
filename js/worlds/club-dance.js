@@ -1,13 +1,12 @@
 // =====================================================================
-//  THE DANCE: click on the dance floor and the crowd opens up, Suhani
+//  THE DANCE: press Q anywhere in the club and the crowd opens up, Suhani
 //  dives out of it, does one dance, and dives back in.
-//  Every click brings the next dance on the list, round and round.
+//  Every press brings the next dance on the list, round and round.
 // =====================================================================
 import * as THREE from 'three';
 import { loadSuhani, makeSounds, V, wrapA } from './suhani.js';
 import { smooth, clamp } from './cafe-parts.js';
 import { light } from './club-light.js';
-import { SMILE } from './hill-door.js';
 
 export const DANCES = [{ clip: 'dance1', times: 1 }, { clip: 'dance2', times: 3 }, { clip: 'dance3', times: 1 }];   // twerking, salsa, dancing
 const R = 2.95, ROOM = { x0: -3.1, x1: 7.3, z0: -5.4, z1: 8.7 }, RUN = 3.75, inRoom = (x, z, m = 0) => x > ROOM.x0 - m && x < ROOM.x1 + m && z > ROOM.z0 - m && z < ROOM.z1 + m;
@@ -31,7 +30,7 @@ export async function createDance({ ctx, scene, crowd }) {
       const hips = her.group.visible ? her.hipsAt(V()) : at; { const px = cam.position.x - at.x, pz = cam.position.z - at.z, l = Math.hypot(px, pz) || 1; spot.position.set(at.x + px / l * 3, 4.9, at.z + pz / l * 3); } spot.target.position.set(hips.x, 0.6, hips.z); spot.intensity = 85 * k;
       // if there was no room in front of you, your view swings round to where it happens
       if (step === 'part' && this.swing) { const e = new THREE.Euler(0, 0, 0, 'YXZ').setFromQuaternion(cam.quaternion), d = wrapA(Math.atan2(cam.position.x - at.x, cam.position.z - at.z) - e.y); e.y += d * (1 - Math.exp(-dt * 4)); cam.quaternion.setFromEuler(e); }
-      if (step === 'part' && t > 1.25) { go('dive'); her.play('dive', { fade: 0, loop: false, where: { x: at.x - Math.sin(way) * RUN, y: 0, z: at.z - Math.cos(way) * RUN, yaw: way } }); her.mood(SMILE); her.look(null); sounds.puff(); }
+      if (step === 'part' && t > 1.25) { go('dive'); her.play('dive', { fade: 0, loop: false, where: { x: at.x - Math.sin(way) * RUN, y: 0, z: at.z - Math.cos(way) * RUN, yaw: way } }); her.look(null); sounds.puff(); }
       else if (step === 'dive') { her.now.root.y = 0.25 * Math.sin(clamp((t - 0.42) / 0.42, 0, 1) * Math.PI); if (t > 0.8) { go('slide'); const p = her.play('fall', { fade: 0.16, loop: false, from: 0.62, speed: 0.8 }); p.root.y = 0; } }
       else if (step === 'slide') { const v = 3.6 * Math.max(0, 1 - t / 0.55); for (const p of her.playing) { p.root.x += Math.sin(way) * v * dt; p.root.z += Math.cos(way) * v * dt; } if (t > 0.1 && t - dt <= 0.1) { sounds.thud(); ctx.jolt?.(0.05); } if (t > 0.8) { go('up'); her.play('getup', { fade: 0.25, loop: false, from: 0.5, speed: 2.7 }); } }
       else if (step === 'up') { if (t > 0.9) her.turn(Math.atan2(cam.position.x - at.x, cam.position.z - at.z), dt, 4); if (t > 2.05) { const d = DANCES[next]; next = (next + 1) % DANCES.length; go('dance'); const yaw = Math.atan2(cam.position.x - at.x, cam.position.z - at.z); her.play(d.clip, { fade: 0.4 }); her.now.root.yaw = yaw; this.home = { ...her.now.root }; len = her.clips[d.clip].duration * d.times - 0.35; } }

@@ -181,6 +181,17 @@ returns:
 - Ending: letter button, song, scroll rolls up, lanterns + shooting stars, wish, her own lantern on the railing, Suhani beside her with the note, fade to black (waits until she has looked at Suhani, 45 s at most), last words. The screen stays black; refresh to start again.
 - "Ammu" is used only in the note above Suhani's head.
 
+## Speed and fixes (session 9)
+- Black blot bug: some cards give "not a number" for pow() of a value just below zero (light shafts, film beam, waterfall); the glow pass smeared that pixel into a big black shape. `main.js` now gives every ShaderMaterial a safe pow() and cleans the picture before the glow.
+- Models are meshopt-packed (`js/loader.js`), world code and models load only when needed, the next worlds' files are fetched quietly while she's on the hill, materials are prepared in one go (`ctx.warm`, `prepare`), worlds you leave free their graphics memory (`putAway`).
+- Max 60 fps (`maxFps`), 24 behind a letter; sharpness adapts by itself (`LEVELS`), moving shadows every third frame.
+- No pause screen. After Esc everything goes on; a click takes the mouse back. Controls and credits are on the start screen.
+- Every hill material has its own shader key (`std({ key })`), or two different ones could share a shader by mistake.
+- `notes.js`: cards that grow with the text. `NearNotes` (café) shows the note of the photo you look at; the wishing tree uses `noteCard` on both sides.
+- Club: Q = dance (`onKey`), no crowd voices, `club-song.js` is a made-up house beat that plays only while `music.club` is empty. The photo booth can be entered (`inBooth`).
+- Mandir: two bells at the top of the steps, music ducks for each ring (`ctx.duck(true, 0.35)`), no bell on arrival.
+- Ending is timed with a real clock: fade starts `seconds` (45) after the button.
+
 ## Left to do
 - Her photos, notes, letter and music; a check on her own laptop (speed, sound levels); GitHub Pages.
 - Licence of the waterfall sound (Freesound 877724) still to be confirmed in CREDITS.txt.

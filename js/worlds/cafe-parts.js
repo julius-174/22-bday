@@ -74,7 +74,7 @@ export function makeMaterials() {
     planks: pbr('planks', 0.4, { color: '#a8968a', roughness: 0.62 }),
     marble: std({ map: wrap(marble, 1, 1), roughness: 0.18 }),
     plaster: std({ map: wrap(plaster, 0.4, 0.4), bumpMap: wrap(plaster, 0.4, 0.4, false), bumpScale: 1.2, roughness: 0.94 }),
-    brick: std({ map: load('brick_diff.jpg', 0.5, 0.5, true), normalMap: load('brick_nor.jpg', 0.5, 0.5), color: '#d9cbbb', roughness: 0.92 }),
+    brick: std({ map: load('brick_diff.webp', 0.5, 0.5, true), normalMap: load('brick_nor.webp', 0.5, 0.5), color: '#d9cbbb', roughness: 0.92 }),
     brass: std({ color: '#c99a48', metalness: 1, roughness: 0.27 }),
     iron: std({ color: '#1d1b1a', metalness: 0.6, roughness: 0.5 }),
     steel: std({ color: '#cfcac2', metalness: 1, roughness: 0.25 }),

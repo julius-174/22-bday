@@ -5,7 +5,7 @@
 //  Used by the hill (the main door), the club (the dance) and the balcony.
 // =====================================================================
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadGLB } from '../loader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { surface, drawTex, clamp, smooth, blobDist } from './cafe-parts.js';
 import { hand as handShape } from './club-people.js';
@@ -16,7 +16,7 @@ export const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const SIMPLE = '"Avenir Next", "Segoe UI", "Helvetica Neue", Arial, sans-serif';
 
 let file = null;
-export async function loadSuhani() { file ||= new GLTFLoader().loadAsync('models/suhani.glb'); return new Suhani(await file); }
+export async function loadSuhani() { file ||= loadGLB('suhani'); return new Suhani(await file); }
 
 // a frame of reference from two directions, to turn "point this way, bend that way" into a rotation
 function frame(out, d, h) { const x = a4.copy(d).normalize(), z = a5.crossVectors(x, h).normalize(); const y = h.clone().copy(z).cross(x); m1.makeBasis(x, y, z); return out.setFromRotationMatrix(m1); }

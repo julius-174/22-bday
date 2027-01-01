@@ -5,7 +5,7 @@
 //  The key is in the far alcove. Photos and notes come from content.js.
 // =====================================================================
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadGLB } from '../loader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { SETTINGS } from '../settings.js';
 import { makeKey } from './placeholder.js';
@@ -27,7 +27,7 @@ export async function createMuseum(ctx) {
   const pause = (f, label) => { ctx.progress(f, label); return new Promise(r => setTimeout(r, 0)); };
   await pause(0.1, 'dusting the bones…');
   const M = P.makeMaterials(), S = zoned(), N = zoned(), std = o => new THREE.MeshStandardMaterial(o);   // S casts shadows, N doesn't
-  const glb = (await new GLTFLoader().loadAsync('models/museum.glb')).scene;
+  const glb = (await loadGLB('museum')).scene;
   await pause(0.4, 'hanging the paintings…');
   const tex = (f, r, color) => { const t = new THREE.TextureLoader().load('textures/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(r, r); t.anisotropy = 8; if (color) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const plasterBump = M.plaster.bumpMap;
@@ -197,9 +197,9 @@ export async function createMuseum(ctx) {
   const goOut = () => { opening = 1.6; ctx.goTo('hill'); }; usable(hitbox(2.5, 3.2, 0.2, 0, 1.6, Z + 0.05), 'click to go back out', goOut, 4);
 
   // the shiny floor: a soft mirror laid just over the stone
-  if (settings.reflections !== false) { const mir = new Reflector(new THREE.PlaneGeometry(X * 2, Z * 2), { textureWidth: 960, textureHeight: 540, multisample: 0, clipBias: 0.002, shader: { name: 'softMirror', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } }, vertexShader: 'uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW; void main(){ vUv = textureMatrix * vec4(position, 1.0); vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  if (settings.reflections !== false) { const mir = new Reflector(new THREE.PlaneGeometry(X * 2, Z * 2), { textureWidth: 800, textureHeight: 450, multisample: 0, clipBias: 0.002, shader: { name: 'softMirror', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } }, vertexShader: 'uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW; void main(){ vUv = textureMatrix * vec4(position, 1.0); vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `uniform sampler2D tDiffuse; varying vec4 vUv; varying vec3 vW; void main(){ vec2 uv = vUv.xy / vUv.w; vec3 v = cameraPosition - vW; float d = length(v), c = v.y / d; vec3 s = vec3(0.0); float n = 0.0; float j = fract(sin(dot(gl_FragCoord.xy, vec2(12.98, 78.23))) * 43758.5) - 0.5; for (int i = -3; i <= 3; i++) for (int k = -1; k <= 1; k++) { float w = 1.0 - abs(float(i)) * 0.2; s += min(texture2D(tDiffuse, uv + vec2(float(k) * 0.0035, (float(i) + j) * 0.0065)).rgb, vec3(3.0)) * w; n += w; } gl_FragColor = vec4(s / n, 0.13 + 0.5 * pow(1.0 - c, 3.5)); }` } });
-    mir.material.transparent = true; mir.material.depthWrite = false; mir.rotation.x = -Math.PI / 2; mir.position.y = 0.006; mir.renderOrder = 2; scene.add(mir); }
+    mir.material.transparent = true; mir.material.depthWrite = false; mir.rotation.x = -Math.PI / 2; mir.position.y = 0.006; mir.renderOrder = 2; scene.add(mir); const draw = mir.onBeforeRender; let n = 0; mir.onBeforeRender = (...a) => { if (n++ % 2 === 0) draw.apply(mir, a); }; }   // the mirror is soft, so every second frame is enough
   await pause(0.85, 'letting the visitors in…');
 
   // ---------- visitors: they stroll from picture to picture ----------
@@ -230,7 +230,7 @@ export async function createMuseum(ctx) {
   await pause(0.94, 'opening the doors…');
   scene.traverse(o => { if (o.material && 'envMapIntensity' in o.material) o.material.envMapIntensity = 0.55; });
   const mir = scene.children.find(o => o.isReflector); if (mir) mir.visible = false; people.forEach(p => { p.group.visible = false; });
-  const target = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), cube = new THREE.CubeCamera(0.1, 100, target); cube.position.set(3.5, 3, 9); cube.update(ctx.renderer, scene); const pm = new THREE.PMREMGenerator(ctx.renderer); scene.environment = pm.fromCubemap(target.texture).texture; pm.dispose(); target.dispose(); if (mir) mir.visible = true; people.forEach(p => { p.group.visible = true; }); sky.shadow.needsUpdate = true;
+  const target = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), cube = new THREE.CubeCamera(0.1, 100, target); cube.position.set(3.5, 3, 9); await ctx.warm(scene, 256); cube.update(ctx.renderer, scene); const pm = new THREE.PMREMGenerator(ctx.renderer); scene.environment = pm.fromCubemap(target.texture).texture; pm.dispose(); target.dispose(); if (mir) mir.visible = true; people.forEach(p => { p.group.visible = true; }); sky.shadow.needsUpdate = true;
 
   const cam = ctx.camera, dir = V(0, 0, 0), m = 0.4; let nearDoor = false;
   return {

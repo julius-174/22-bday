@@ -78,30 +78,3 @@ export function createPlaceholder(ctx, room) {
   };
 }
 
-export function createBalconyPlaceholder(ctx) {
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#060b1e');
-  scene.fog = null;
-  const usables = [], animated = [];
-  const stars = [];
-  for (let i = 0; i < 5000; i++) { const v = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 0.95 + 0.05, Math.random() * 2 - 1).normalize().multiplyScalar(900); stars.push(v.x, v.y, v.z); }
-  scene.add(new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(stars, 3)), new THREE.PointsMaterial({ color: '#ffffff', size: 1.6, sizeAttenuation: false })));
-  scene.add(new THREE.HemisphereLight('#7a8cd0', '#141a2c', 0.9));
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(14, 0.4, 8), new THREE.MeshStandardMaterial({ color: '#d8d2c4', roughness: 0.8 })); floor.position.y = -0.2; scene.add(floor);
-  const railMat = new THREE.MeshStandardMaterial({ color: '#ece6d8' });
-  for (let k = 0; k <= 28; k++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1, 0.12), railMat); p.position.set(-7 + k * 0.5, 0.5, -3.9); scene.add(p); }
-  const rail = new THREE.Mesh(new THREE.BoxGeometry(14.2, 0.12, 0.3), railMat); rail.position.set(0, 1.05, -3.9); scene.add(rail);
-  const s = sign('The balcony', 'the finale is built in the last session', 6, 2.1); s.position.set(0, 4, -12); scene.add(s);
-  const scroll = new THREE.Mesh(new THREE.PlaneGeometry(5, 3), new THREE.MeshBasicMaterial({ map: canvasTex(512, 300, (g, w, h) => { g.fillStyle = '#f1e2bf'; g.fillRect(0, 0, w, h); g.fillStyle = '#5a3a1c'; g.font = '40px Georgia, serif'; g.textAlign = 'center'; g.fillText('click to read the letter', w / 2, h / 2); }) }));
-  scroll.position.set(0, 7, -14); scene.add(scroll);
-  scroll.userData = { hint: () => 'click to read the letter', use: () => ctx.showLetter(), range: 40 };
-  usables.push(scroll);
-  const exit = makeExitDoor(ctx, usables); exit.position.set(0, 0, 3.8); exit.rotation.y = Math.PI; scene.add(exit);
-  return {
-    name: 'balcony', scene, exposure: 1.0, usables, obstacles: [],
-    spawn: () => ({ x: 0, z: 2, yaw: 0 }),
-    groundY: () => 0,
-    clamp(p) { p.x = Math.max(-6.6, Math.min(6.6, p.x)); p.z = Math.max(-3.3, Math.min(3.4, p.z)); },
-    update(t, dt) { for (const f of animated) f(t, dt); },
-  };
-}

@@ -6,7 +6,8 @@
 //  people in cafe-people.js.
 // =====================================================================
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { NearNotes, fontReady } from './notes.js';
+import { loadGLB } from '../loader.js';
 import { makeKey } from './placeholder.js';
 import * as P from './cafe-parts.js';
 import { Person, acts, walkTo, turnTo, stride } from './cafe-people.js';
@@ -37,7 +38,7 @@ export async function createCafe(ctx) {
   // a sunny garden café: pale oak, white plaster, sage and olive paint
   Object.assign(M, { tiles: wash(light(M.planks, 1.6, 1.6, 1.6), 0.6, ['1.5', '1.42', '1.2']), planks: wash(light(M.planks, 1.2, 1.2, 1.2), 0.4, ['1.2', '1.08', '0.9']), sage: paint('#8d9f78'), olive: paint('#79826a', { roughness: 0.8 }), white: paint('#f3ede0'), bent: light(M.oak, 1.25, 1.12, 0.95), plaster: wash(light(M.plaster, 1.2, 1.2, 1.2), 0.6, ['1.04', '1.02', '0.96']), brick: wash(light(M.brick, 1.8, 1.8, 1.8), 0.72, ['1.5', '1.42', '1.3']), walnut: light(M.walnut, 1.05, 0.95, 0.82), sack: paint('#e2b9a4', { roughness: 0.95 }), leather: light(M.leather, 0.9, 1.15, 0.72), velvet: Object.assign(M.velvet.clone(), { color: new THREE.Color('#cfe0b0'), sheenColor: new THREE.Color('#dfeac2') }) });
   const S = new Batch(), sound = cafeSounds(ctx, content.cafe?.ambience);
-  const glb = (await new GLTFLoader().loadAsync('models/cafe.glb')).scene;
+  const glb = (await loadGLB('cafe')).scene;
   await pause(0.45, 'setting the tables…');
   const add = (...a) => S.add(...a), block = (x0, x1, z0, z1, floor = 0) => boxes.push([x0, x1, z0, z1, floor]);
   const usable = (mesh, hint, use, range = 4) => { mesh.userData = { hint: typeof hint === 'function' ? hint : () => hint, use, range }; usables.push(mesh); return mesh; };
@@ -112,9 +113,11 @@ export async function createCafe(ctx) {
   // spiral staircase. angle 0 = the first step, going round to the landing
   const A0 = -Math.PI / 4 + Math.PI / 6, sx = a => STAIR.x + Math.cos(A0 + a) , ang = a => A0 + a;   // the gap is centred on north-east
   const sp = (a, r, y) => [STAIR.x + Math.cos(ang(a)) * r, y, STAIR.z + Math.sin(ang(a)) * r];
-  const wedge = (span, r1, h) => { const s = new THREE.Shape(); s.moveTo(0.05, 0); s.absarc(0, 0, r1, -span / 2, span / 2, false); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 8 }).rotateX(Math.PI / 2); };
-  const N = 18, stepA = STAIR.turn / N, tread = wedge(stepA * 1.12, STAIR.r - 0.04, 0.05), railP = [], railIn = [];
-  for (let i = 0; i < N; i++) { const a = (i + 0.5) * stepA, y = (i + 1) / N * MZ; add(M.walnut, tread, STAIR.x, y, STAIR.z, 0, -ang(a)); add(I, wedge(stepA * 0.3, STAIR.r - 0.1, 0.03), STAIR.x, y - 0.05, STAIR.z, 0, -ang(a));
+  // one solid step: a slice of a ring, with its top, its underside and all its sides (top at height 0)
+  const wedge = (span, r1, h, n = 6) => { const P2 = [], U = [], tri = (...q) => { for (const [x, y, z] of q) { P2.push(x, y, z); U.push(x * 0.6, (Math.abs(y) < 1e-6 || y === -h ? z : y) * 0.6); } }, quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); }, pt = (i, r, y) => { const a = (i / n - 0.5) * span; return [Math.cos(a) * r, y, Math.sin(a) * r]; }, r0 = 0.05; for (let i = 0; i < n; i++) { quad(pt(i, r0, 0), pt(i + 1, r0, 0), pt(i + 1, r1, 0), pt(i, r1, 0)); quad(pt(i, r1, -h), pt(i + 1, r1, -h), pt(i + 1, r0, -h), pt(i, r0, -h)); quad(pt(i, r1, 0), pt(i + 1, r1, 0), pt(i + 1, r1, -h), pt(i, r1, -h)); } quad(pt(0, r0, 0), pt(0, r1, 0), pt(0, r1, -h), pt(0, r0, -h)); quad(pt(n, r1, 0), pt(n, r0, 0), pt(n, r0, -h), pt(n, r1, -h)); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); return g; };
+  M.stairs = new THREE.MeshStandardMaterial({ color: '#b88a5c', roughness: 0.7 });
+  const N = 18, stepA = STAIR.turn / N, tread = wedge(stepA * 1.16, STAIR.r - 0.02, 0.045), riser = wedge(stepA * 0.985, STAIR.r - 0.07, MZ / 18 + 0.012), railP = [], railIn = [];
+  for (let i = 0; i < N; i++) { const a = (i + 0.5) * stepA, y = (i + 1) / N * MZ; add(M.walnut, tread, STAIR.x, y, STAIR.z, 0, -ang(a)); add(M.stairs, riser, STAIR.x, y - 0.044, STAIR.z, 0, -ang(a + stepA * 0.06));
     for (const o of [-0.25, 0.25]) { const p = sp(a + o * stepA, STAIR.r - 0.08, y); add(I, cyl(0.009, 0.009, 0.95, 6), p[0], y + 0.46, p[2]); } }
   for (let i = 0; i <= 40; i++) { const a = i / 40 * STAIR.turn; railP.push(sp(a, STAIR.r - 0.08, i / 40 * MZ + 1.02)); }
   add(M.walnut, tube(railP, 0.026, 120, 10)); add(I, cyl(0.06, 0.06, MZ + 1.1, 18), STAIR.x, (MZ + 1.1) / 2, STAIR.z); add(M.brass, ball(0.09, 18, 12), STAIR.x, MZ + 1.16, STAIR.z);
@@ -167,10 +170,9 @@ export async function createCafe(ctx) {
   S.merge(P.fromModel(glb, 'CoffeeCart_01', ['cart', 'mugs', 'props']), at(8.3, 0, -10.35, 0)); block(6.8, 9.2, -D, -9.75);
   // chalkboard menu, with her note as today's special
   const list = Array.isArray(content.photos?.cafe) ? content.photos.cafe : [];
-  const special = content.cafe?.special || '';
+  const special = content.cafe?.special || '', notes = new NearNotes(scene, ctx.camera); await fontReady;
   const cb = drawTex(2048, 800, (g, w, h) => chalk(g, w, h, special)); add(M.walnut, box(5.3, 2.15, 0.06), 0, 4.15, -D + 0.07);
   const board = new THREE.Mesh(new THREE.PlaneGeometry(5.1, 1.99), new THREE.MeshStandardMaterial({ map: cb, roughness: 0.95, emissiveMap: cb, emissive: '#ffffff', emissiveIntensity: 0.25 })); board.position.set(0, 4.15, -D + 0.11); scene.add(board);
-  if (special) usable(board, "click to read today's special", () => ctx.showNote(special), 8);
   // the key, on its own little stand under glass
   S.merge(P.cakeStand(M), at(0, T, cz(0))); const lid = P.dome(M, 0.165, 0.46).build(false); lid.position.set(0, T + 0.122, cz(0)); scene.add(lid);
   const holder = new THREE.Group(); holder.scale.setScalar(0.5); holder.position.set(0, 0.67, cz(0)); scene.add(holder); const before = usables.length; holder.add(makeKey(ctx, 'cafe', usables, animated)); let lift = 0, lifting = false;
@@ -270,22 +272,21 @@ export async function createCafe(ctx) {
   for (const p of list) (p.where in room && spots[p.where].length < room[p.where] ? spots[p.where] : rest).push(p);
   for (const p of rest) { const k = Object.keys(room).find(s => spots[s].length < room[s]); if (k) spots[k].push(p); else console.warn('café: no room left for', p.photo); }
   if (!list.length) for (const k in room) while (spots[k].length < room[k]) spots[k].push({ sample: true, note: 'your note goes here' });
-  const open = p => () => ctx.showPhoto(p.photo || '', p.note || ''), image = p => p.photo ? new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => { console.warn(`café: couldn't load "${p.photo}", check the name in content.js`); r(null); }; i.src = p.photo; }) : Promise.resolve(null);
+  const open = p => () => ctx.showPhoto(p.photo || '', ''), image = p => p.photo ? new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => { console.warn(`café: couldn't load "${p.photo}", check the name in content.js`); r(null); }; i.src = p.photo; }) : Promise.resolve(null);
   const menuGeo = new THREE.PlaneGeometry(0.4, 0.56);
   spots.menu.forEach((p, i) => { const s = MENUS[i], g = new THREE.Group(), y = s.top || top1, ry = s.ry ?? Math.atan2(-s.x, 1.2); g.position.set(s.x, y, s.z); g.rotation.y = ry; scene.add(g);
     const cover = new Batch(); for (const k of [-1, 1]) { const m = new THREE.Matrix4().makeRotationY(-k * 0.42); cover.addM(M.leather, soft(0.43, 0.6, 0.014, 0.006).translate(k * 0.215, 0.3, -0.008), m); for (const cy of [0.03, 0.57]) cover.addM(M.brass, box(0.05, 0.045, 0.018).translate(k * 0.41, cy, -0.008), m); } cover.add(M.leather, cyl(0.014, 0.014, 0.6, 12), 0, 0.3, -0.008); g.add(cover.build());
     const pages = [-1, 1].map(k => { const h = new THREE.Group(); h.rotation.y = -k * 0.42; const m = new THREE.Mesh(menuGeo, new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.85 })); m.position.set(k * 0.212, 0.3, 0.002); h.add(m); g.add(h); return m; });
     image(p).then(im => { [0, 1].forEach(k => { const t = drawTex(720, 1008, (c, w, h) => k ? menuRight(c, w, h, p, i) : menuLeft(c, w, h, p, im)); Object.assign(pages[k].material, { map: t, emissive: new THREE.Color('#ffffff'), emissiveMap: t, emissiveIntensity: 0.28 }); pages[k].material.needsUpdate = true; }); });
-    usable(hitbox(0.85, 0.62, 0.22, s.x, y + 0.31, s.z, ry), 'click to open the menu', open(p), 3.6); });
+    notes.add(p.note, new THREE.Vector3(s.x, y + 0.34, s.z), 0.42, { above: true }); if (p.photo) usable(hitbox(0.85, 0.62, 0.22, s.x, y + 0.31, s.z, ry), 'click to see the photo bigger', open(p), 3.6); });
   if (spots.menu.length) { const r = drawTex(512, 220, (g, w, h) => { g.fillStyle = '#fbf2de'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b98a3a'; g.lineWidth = 8; g.strokeRect(14, 14, w - 28, h - 28); g.fillStyle = '#4b2f1a'; g.textAlign = 'center'; g.font = `italic 60px ${SERIF}`; g.fillText('reserved for you', w / 2, h / 2 + 18); }); const c = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.086), new THREE.MeshStandardMaterial({ map: r, side: 2, roughness: 0.8 })); c.position.set(13.17, 0.744 + 0.043, 0.3); c.rotation.set(-0.2, -Math.PI / 2 + 0.25, 0, 'YXZ'); scene.add(c); }
   const goldM = new THREE.MeshStandardMaterial({ color: '#c79a4a', metalness: 0.85, roughness: 0.38 }), frameMats = { gold: goldM, black: M.black, walnut: M.walnut };
   const hang = async (p, x, y, z, max, c, wide) => { const im = await image(p), a = im ? clamp(im.width / im.height, 0.5, 2) : 0.8, h = a > 1 ? max / a : max, w = h * a, g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = Math.PI / 2;
     const b = new Batch(), m = frameMats[c], f = wide, o = 0.05; for (const s of [-1, 1]) { b.add(m, soft(w + 2 * (o + f), f, 0.05, 0.012), 0, s * (h / 2 + o + f / 2), 0.03); b.add(m, soft(f, h + 2 * o, 0.05, 0.012), s * (w / 2 + o + f / 2), 0, 0.03); b.add(m, box(w + 2 * o, 0.012, 0.02), 0, s * (h / 2 + o - 0.004), 0.05); } b.add(M.paper, box(w + 2 * o, h + 2 * o, 0.02), 0, 0, 0.015); g.add(b.build(false));
     const t = im ? imageTex(im) : drawTex(400, 500, sample), ph = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: '#b5aca0' })); ph.position.z = 0.028; g.add(ph);
-    if (p.note) { const n = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.17), new THREE.MeshStandardMaterial({ map: drawTex(520, 340, (k, W2, H2) => { k.fillStyle = '#fbf3e0'; k.fillRect(0, 0, W2, H2); k.fillStyle = '#4a3322'; k.textAlign = 'center'; fit(k, p.note.length > 70 ? p.note.slice(0, 67) + '…' : p.note, W2 / 2, H2 / 2, W2 - 60, 50, HAND, 1.2, H2 - 40); }), color: '#a89c88', roughness: 0.9 })); n.position.set(w / 2 - 0.02, -h / 2 - 0.02, 0.066); n.rotation.z = -0.07; g.add(n); }
-    scene.add(g); usable(hitbox(0.12, h + 0.2, w + 0.2, x + 0.05, y, z), 'click to look closer', open(p), 4.5); };
+    scene.add(g); notes.add(p.note, new THREE.Vector3(x + 0.08, y, z), w / 2 + wide + 0.06, { floor: y > MZ ? MZ : 0 }); if (p.photo) usable(hitbox(0.12, h + 0.2, w + 0.2, x + 0.05, y, z), 'click to see the photo bigger', open(p), 4.5); };
   spots.wall.forEach((p, i) => hang(p, -W + 0.01, FRAMES[i].y, FRAMES[i].z, FRAMES[i].s, FRAMES[i].c, i % 2 ? 0.05 : 0.08)); if (spots.fireplace[0]) hang(spots.fireplace[0], -W + 0.29, 2.35, 3, 1.35, 'gold', 0.09);
-  await pause(0.85, 'the regulars are arriving…');
+  animated.push((t, dt) => notes.update(t, dt)); await pause(0.85, 'the regulars are arriving…');
 
   // ---------- flowers, vines and more plants ----------
   await pause(0.82, 'watering the plants…');
@@ -352,7 +353,7 @@ export async function createCafe(ctx) {
   await pause(0.93, 'letting the light in…');
   scene.traverse(o => { if (o.material && 'envMapIntensity' in o.material) o.material.envMapIntensity = 1.05; });
   const hide = people.map(p => p.group); hide.forEach(g => { g.visible = false; }); for (const b of beams) b.front.visible = b.back.visible = false;
-  const target = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), cube = new THREE.CubeCamera(0.1, 100, target); cube.position.set(0, 2.6, 1); cube.update(ctx.renderer, scene); const pm = new THREE.PMREMGenerator(ctx.renderer); scene.environment = pm.fromCubemap(target.texture).texture; pm.dispose(); target.dispose(); hide.forEach(g => { g.visible = true; }); sun.shadow.needsUpdate = true;
+  const target = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), cube = new THREE.CubeCamera(0.1, 100, target); cube.position.set(0, 2.6, 1); await ctx.warm(scene, 256); cube.update(ctx.renderer, scene); const pm = new THREE.PMREMGenerator(ctx.renderer); scene.environment = pm.fromCubemap(target.texture).texture; pm.dispose(); target.dispose(); hide.forEach(g => { g.visible = true; }); sun.shadow.needsUpdate = true;
 
   // ---------- sitting down ----------
   let sitting = null, sitK = 0; const sitAt = (x, y, z, yaw, hx, hy, hz, w, h, d) => usable(hitbox(w, h, d, hx, hy, hz), 'click to sit', () => { sitting = { x, y, z, yaw }; sitK = 0; ctx.flash('walk to stand up'); }, 3);

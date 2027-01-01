@@ -20,17 +20,18 @@ class Burst {
 // door: { x, z, y(x,z), open() }
 export function createDoorScene({ ctx, scene, usables, door }) {
   const cam = ctx.camera, sounds = makeSounds(ctx.audio), burst = new Burst(scene); let her = null, gag = null, hi = null, step = '', t = 0, spot = V(), stood = 0, played = false, extra = 0;
-  const ready = loadSuhani().then(async s => { her = s; her.materials(m => { m.envMapIntensity = 1.35; }); scene.add(her.group, her.hit); gag = new SlapGag(scene, cam, her, sounds); gag.done = () => { stood = Math.min(stood, 3.4); her.mood(SMILE); }; hi = glowText('hi', { size: 1.05, color: '#ffffff', glow: 'rgba(70,40,10,1)', weight: 700 }); scene.add(hi); usables.push(her.hit); her.hit.userData.hint = () => 'click to slap her'; if (ctx.renderer.compileAsync) { her.group.visible = gag.hand.visible = true; await ctx.renderer.compileAsync(scene, cam).catch(() => {}); her.group.visible = gag.hand.visible = false; } }).catch(e => { console.warn('the door scene could not load:', e.message); });
+  let ready = null; const fetchHer = () => ready ||= loadSuhani().then(async s => { her = s; her.materials(m => { m.envMapIntensity = 1.35; }); scene.add(her.group, her.hit); gag = new SlapGag(scene, cam, her, sounds); gag.done = () => { stood = Math.min(stood, 3.4); her.mood(SMILE); }; hi = glowText('hi', { size: 1.05, color: '#ffffff', glow: 'rgba(70,40,10,1)', weight: 700 }); scene.add(hi); usables.push(her.hit); her.hit.userData.hint = () => 'click to slap him'; await ctx.prepare(scene); }).catch(e => { console.warn('the door scene could not load:', e.message); });
   const go = s => { step = s; t = 0; };
   return {
-    ready, get step() { return step; }, get her() { return her; },
+    get ready() { return fetchHer(); }, get step() { return step; }, get her() { return her; },
     // returns false if there is nothing to play (then the door simply opens)
     start() {
-      if (step) { if (step === 'stand') stood = 99; return true; } if (!her || played) return false; played = true;
+      if (step) { if (step === 'stand') stood = 99; return true; } if (played) return false; if (!her) { if (!this.waiting) { this.waiting = true; fetchHer().then(() => { if (her) this.start(); else { played = true; door.open(); } }); } return true; } played = true;
       const side = cam.position.x > door.x + 0.1 ? -1 : 1; spot.set(door.x + side * 2.35, 0, door.z + 2.6); spot.y = door.y(spot.x, spot.z); go('quiet'); ctx.duck?.(true); return true;
     },
     reset() { if (her) { her.group.visible = false; her.hit.userData.use = null; } step = ''; if (hi) hi.visible = false; },
     update(clock, dt) {
+      if (!ready && ctx.keys.size >= ctx.rooms.length - 1) fetchHer();   // she is only loaded once it's nearly time
       burst.update(dt); if (!step || !her) return; t += dt; const eye = cam.position;
       if (step === 'quiet' && t > 1.1) { go('fall'); sounds.whistle(0.95); const yaw = Math.atan2(eye.x - spot.x, eye.z - spot.z); her.play('fall', { fade: 0, loop: false, where: { x: spot.x, y: spot.y + 26, z: spot.z, yaw } }); her.now.a.timeScale = 0; this.yaw = yaw; }
       if (step === 'fall') { const k = clamp(t / 0.95, 0, 1); her.now.root.y = spot.y + 26 * (1 - k * k); her.now.a.time = 0.5 * smooth(0.55, 1, k); if (k >= 1) { go('thud'); her.now.root.y = spot.y; her.now.a.timeScale = 1.4; sounds.thud(); burst.go(spot.x, spot.y, spot.z); ctx.jolt?.(0.16); ctx.duck?.(false); } }

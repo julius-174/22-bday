@@ -4,7 +4,7 @@
 //  cinema-parts.js = what things are made of, cinema-show.js = the film.
 // =====================================================================
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadGLB } from '../loader.js';
 import { Batch, at, box, ball, cyl, lathe, tube, drawTex, fromModel, rnd, clamp, smooth } from './cafe-parts.js';
 import { Person } from './cafe-people.js';
 import { makeKey } from './placeholder.js';
@@ -23,7 +23,7 @@ export async function createCinema(ctx) {
 
   await pause(0.06, 'finding your seat…');
   try { const f = new FontFace('Cinema Script', 'url(fonts/yellowtail.woff2)'); await f.load(); document.fonts.add(f); } catch (e) { console.warn('cinema: the script font did not load'); }
-  const model = (await new GLTFLoader().loadAsync('models/cinema.glb')).scene;
+  const model = (await loadGLB('cinema')).scene;
   const screen = makeScreen(EXPOSURE), film = await loadFilm(ctx.content.photos?.cinema || [], k => ctx.progress(0.08 + k * 0.2, 'threading the film…')); if (!film.length) film.push(...await loadFilm([]));
   const thanks = { map: card(T.thanks, T.thanksNote), aspect: SCREEN.w / SCREEN.h, colour: new THREE.Color('#6b2a18') }; for (const s of [...film, thanks]) { ctx.renderer.initTexture(s.map); if (s.text) ctx.renderer.initTexture(s.text.map); }
 
@@ -192,7 +192,7 @@ export async function createCinema(ctx) {
     glow.uHouse.value = h; const lamp = 0.13 + 0.87 * smooth(0, 0.8, h), ft = smooth(0.05, 0.7, h); glow.uLamp.value = lamp; glow.uFoot.value = 0.03 + ft; hemi.intensity = 0.62 * h + 0.012; top.intensity = 0.9 * h; spot.intensity = 620 * h * (1 - show.curtain * 0.85); for (const l of chand) l.intensity = 62 * h; for (const [m, c, k] of bulbs) m.color.copy(c).multiplyScalar(k === 'foot' ? 0.05 + ft : 0.03 + 0.97 * h);
     shade.emissiveIntensity = 1.5 * h + 0.02; lampM.emissiveIntensity = 1.75 * lamp; crystal.emissiveIntensity = 0.35 * h; glowM.opacity = 0.26 * h; lampGlow.opacity = 0.2 * lamp; M.gold.emissiveIntensity = M.carved.emissiveIntensity = 0.1 * h; M.shine.emissiveIntensity = 0.5 * h; colaMat.emissiveIntensity = 0.12 + 0.18 * h; sign.uSign.value = show.sign * (0.96 + 0.04 * Math.sin(t * 9) * Math.sin(t * 2.3)); for (const [l, i] of keyLight) l.intensity = i * (0.1 + 0.9 * h);
   };
-  setLights(1, 0); const target = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), cube = new THREE.CubeCamera(0.1, 60, target); cube.position.set(0, 5, 0); for (const p of crowd) p.group.visible = false; note.visible = again.visible = false; cube.update(ctx.renderer, scene); const pmr = new THREE.PMREMGenerator(ctx.renderer); scene.environment = pmr.fromCubemap(target.texture).texture; pmr.dispose(); target.dispose(); top.shadow.needsUpdate = true;
+  setLights(1, 0); const target = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), cube = new THREE.CubeCamera(0.1, 60, target); cube.position.set(0, 5, 0); for (const p of crowd) p.group.visible = false; note.visible = again.visible = false; await ctx.warm(scene, 256); cube.update(ctx.renderer, scene); const pmr = new THREE.PMREMGenerator(ctx.renderer); scene.environment = pmr.fromCubemap(target.texture).texture; pmr.dispose(); target.dispose(); top.shadow.needsUpdate = true;
   scene.traverse(o => { if (o.material && 'envMapIntensity' in o.material) o.material.envMapIntensity = o.material.metalness > 0.5 ? 1.25 : 0.75; });
 
   const boxes = []; for (let k = 0; k < ROWS; k++) { const z = rowZ(k); boxes.push([-2.9, 2.9, z - 0.52, z + 0.52], [4.62, 8.08, z - 0.52, z + 0.52], [-8.08, -4.62, z - 0.52, z + 0.52]); } for (const s of [-1, 1]) boxes.push([s * 7.6 - 1.2, s * 7.6 + 1.2, BACK - 0.8, BACK]);

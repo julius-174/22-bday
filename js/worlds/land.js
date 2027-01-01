@@ -6,7 +6,7 @@
 //  The 3D models are in models/ (see CREDITS.txt for who made them).
 // =====================================================================
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadGLB } from '../loader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SETTINGS } from '../settings.js';
@@ -48,8 +48,7 @@ const dry = (x, z) => H.waterAmount(x, z) < 0.03 && ground(x, z) > 2;
 // ---------------------------------------------------------------------
 //  helpers for the models
 // ---------------------------------------------------------------------
-const loader = new GLTFLoader();
-async function load(name) { return loader.loadAsync(`models/${name}.glb`); }
+const load = loadGLB;
 
 // every model material gets the dreamy haze, the cloud shadows and the sky light
 function prep(root, fn) {
@@ -61,8 +60,8 @@ function prep(root, fn) {
       m.userData.prepped = true;
       m.fog = true;
       if ('envMapIntensity' in m) m.envMapIntensity = SETTINGS.skyLight;
-      const prev = m.onBeforeCompile;
-      m.onBeforeCompile = (sh, r) => { sh.uniforms.uFogSun = H.fogU.uFogSun; sh.uniforms.uFogTime = H.fogU.uFogTime; if (prev) prev.call(m, sh, r); };
+      const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+      m.onBeforeCompile = (sh, r) => { sh.uniforms.uFogSun = H.fogU.uFogSun; sh.uniforms.uFogTime = H.fogU.uFogTime; if (prev) prev.call(m, sh, r); }; m.customProgramCacheKey = () => 'land' + key;
       if (fn) fn(m, o);
     });
   });

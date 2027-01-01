@@ -26,11 +26,8 @@
   #startBtn:hover { transform: scale(1.04); box-shadow: 0 14px 50px rgba(60,40,10,.3), 0 0 0 12px rgba(255,255,255,.22); }
   @keyframes breathe { 50% { box-shadow: 0 10px 40px rgba(60,40,10,.25), 0 0 0 14px rgba(255,255,255,.1); } }
 
-  /* paused */
-  #pause { z-index: 12; background: rgba(15,20,35,.35); gap: 8px; cursor: pointer; display: none; }
-  #pause.show { display: flex; }
-  #pause .big { font-size: 26px; font-style: italic; }
-  #pause .small { opacity: .8; font-size: 14px; }
+  #how { margin-top: 34px; font-size: 15px; color: #3d3020; background: rgba(255,250,240,.6); padding: 6px 18px; border-radius: 999px; }
+  #credits { position: absolute; bottom: 14px; right: 18px; font-size: 12px; color: #3d3020; opacity: .6; }
 
   /* little things on screen */
   #hud { position: fixed; top: 16px; left: 18px; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 10px; border-radius: 999px;
@@ -40,6 +37,7 @@
   #prompt { position: fixed; left: 50%; bottom: 9%; transform: translateX(-50%) scale(.9); z-index: 6; padding: 10px 26px; border-radius: 999px; background: rgba(255,250,240,.88); color: #3d3020;
     font: italic 18px Georgia, serif; box-shadow: 0 6px 30px rgba(0,0,0,.3); opacity: 0; pointer-events: none; transition: opacity .4s, transform .4s; cursor: pointer; }
   #prompt.show { opacity: 1; transform: translateX(-50%) scale(1); pointer-events: auto; }
+  #prompt kbd { display: inline-block; font: 700 20px "Segoe UI", Arial, sans-serif; background: #3d3020; color: #fff6e0; border-radius: 7px; padding: 2px 12px; margin: 0 6px; box-shadow: 0 3px 0 #1d150c; }
   #dot { position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: rgba(255,255,255,.85); box-shadow: 0 0 4px rgba(0,0,0,.5); z-index: 5; pointer-events: none; }
 
   /* photo / note viewer */
@@ -96,12 +94,7 @@
 </head>
 <body>
 <div id="loading" class="layer"><div id="loadLabel">loading…</div><div id="bar"><div id="barFill"></div></div></div>
-<div id="start" class="layer"><button id="startBtn"></button></div>
-<div id="pause" class="layer">
-  <div class="big">click to continue</div>
-  <div class="small">mouse to look · W A S D to walk · Shift to run · Space to jump · click or E to use things</div>
-  <div class="small" style="margin-top:28px;opacity:.55;font-size:12px;max-width:640px;line-height:1.5">3D models: "Ferris Wheel" by kand8998, "Windmill near Water" by Mr. The Rich, "Lighthouse" by Troublesome., "UNDERPOLY: Free Hot-Air Balloons" by UNDERPOLY Project (all CC BY 4.0, Sketchfab) · nature and village kits by Quaternius, ship and textures from Poly Haven, locomotive from OpenGameArt (CC0) · full list in CREDITS.txt</div>
-</div>
+<div id="start" class="layer"><button id="startBtn"></button><div id="how">mouse to look · W A S D to walk · Shift to run · Space to jump · click to use things</div><a id="credits" href="CREDITS.txt" target="_blank">3D model and photo credits</a></div>
 <div id="hud">
   <svg viewBox="0 0 24 24" fill="none" stroke="#ffd56a" stroke-width="2.2" stroke-linecap="round"><circle cx="7" cy="12" r="4"/><path d="M11 12h10M17 12v3M20 12v2"/></svg>
   <span id="keyCount">0 / 6</span>
