@@ -9,6 +9,7 @@ import { loadGLB } from '../loader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { SETTINGS } from '../settings.js';
 import { makeKey } from './placeholder.js';
+import { NearNotes, fontReady } from './notes.js';
 import * as P from './cafe-parts.js';
 import { Person, acts, walkTo, turnTo } from './cafe-people.js';
 
@@ -46,7 +47,7 @@ export async function createMuseum(ctx) {
   const block = (x0, x1, z0, z1) => boxes.push([x0, x1, z0, z1]);
   const usable = (mesh, hint, use, range = 4) => { mesh.userData = { hint: () => hint, use, range }; usables.push(mesh); return mesh; };
   const hitbox = (w, h, d, x, y, z, ry = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false })); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m; };
-  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z); const notes = new NearNotes(scene, ctx.camera, { range: 6.5 }); await fontReady; animated.push((t, dt) => notes.update(t, dt));
   // flat pieces with texture in metres
   const plane = (mat, w, h, x, y, z, ry, rx = 0, holes = []) => { const s = new THREE.Shape([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(p => new THREE.Vector2(...p))); for (const [cx, cy, hw, hh, round] of holes) { const p = new THREE.Path(), l = cx - hw / 2, r = cx + hw / 2, b = cy - h / 2, t = b + hh; p.moveTo(l, b); if (round) { p.lineTo(l, t - hw / 2); p.absarc(cx, t - hw / 2, hw / 2, Math.PI, 0, true); } else { p.lineTo(l, t); p.lineTo(r, t); } p.lineTo(r, b); p.closePath(); s.holes.push(p); } N.add(mat, new THREE.ShapeGeometry(s, 32), x, y, z, rx, ry); };
 
@@ -131,7 +132,7 @@ export async function createMuseum(ctx) {
   for (const z of [-15.1, -10.5, -5.9]) spots.sculpture.push([-ROOM.x1 + 0.01, 2.2, z, Math.PI / 2, 1.7]); spots.sculpture.push([-14, 2.2, ROOM.z1 - 0.01, Math.PI, 1.8]);
   spots.fossil.push([10.6, 2.1, ROOM.z0 + 0.01, 0, 1.5], [17.6, 2.1, ROOM.z0 + 0.01, 0, 1.5], [14, 2.1, ROOM.z1 - 0.01, Math.PI, 1.7]);
   for (const [z, w, h] of [[-12.8, 1.0, 1.4], [-8.2, 1.0, 1.4]]) decor(-ROOM.x1 + 0.01, 2.2, z, Math.PI / 2, w, h); for (const x of [-11, -17]) { decor(x, 2.3, ROOM.z1 - 0.01, Math.PI, 1.9, 1.4); }
-  // her photos: a wide gold frame, a brass picture light, and a plaque beside it
+  // her photos: a wide gold frame and a brass picture light. The note appears beside the one you look at
   const used = { special: [], hall: [], sculpture: [], fossil: [] }, rest = []; for (const p of list) (used[p.where] && used[p.where].length < spots[p.where].length ? used[p.where] : rest).push(p);
   for (const p of rest) { const k = Object.keys(used).find(s => used[s].length < spots[s].length); if (k) used[k].push(p); else console.warn('museum: no room left for', p.photo); }
   if (!list.length) for (const k in used) while (used[k].length < spots[k].length) used[k].push({ sample: true, note: 'your note goes here' });
@@ -142,8 +143,8 @@ export async function createMuseum(ctx) {
     const b = new Batch(); b.add(Q.gold, moulding(w + 0.1, h + 0.1, f, 0.12)); b.add(M.paper, new THREE.PlaneGeometry(w + 0.12, h + 0.12), 0, 0, 0.03); if (!special) { b.add(M.brass, tube([[0, h / 2 + 0.2, 0.05], [0, h / 2 + 0.36, 0.12], [0, h / 2 + 0.36, 0.26]], 0.012, 12)); b.add(M.brass, cyl(0.03, 0.03, Math.min(0.7, w * 0.6), 12), 0, h / 2 + 0.34, 0.27, 0, 0, Math.PI / 2); } g.add(b.build(false));
     const t = im ? fitTex(im) : drawTex(600, 480, sample), ph = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: '#bdb6ac' })); ph.position.z = 0.04; g.add(ph);
     if (!special) { const c = new THREE.Mesh(new THREE.PlaneGeometry(w + 1.9, h + 2.0), coneM); c.position.set(0, 0.05, 0.015); c.renderOrder = 3; g.add(c); }
-    if (p.note) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.3), std({ map: drawTex(744, 360, (k, W, H2) => { k.fillStyle = '#f1e8d4'; k.fillRect(0, 0, W, H2); k.strokeStyle = '#a8833f'; k.lineWidth = 14; k.strokeRect(7, 7, W - 14, H2 - 14); k.fillStyle = '#33291f'; k.textAlign = 'center'; fit(k, p.note.length > 110 ? p.note.slice(0, 107) + '…' : p.note, W / 2, H2 / 2, W - 90, 64, SERIF, 1.25, H2 - 60); }), roughness: 0.7, color: '#d0c8ba' })); pl.position.set(0, -h / 2 - 0.42, special ? 0.12 : 0.03); g.add(pl); }
-    usable(hitbox(w + 0.3, h + 0.9, 0.2, x + Math.sin(ry) * 0.05, y - 0.2, z + Math.cos(ry) * 0.05, ry), 'click to look closer', () => ctx.showPhoto(p.photo || '', p.note || ''), 5.5);
+    notes.add(p.note, V(x + Math.sin(ry) * 0.1, Math.min(y, 2.6), z + Math.cos(ry) * 0.1), w / 2 + 0.2);
+    usable(hitbox(w + 0.3, h + 0.9, 0.2, x + Math.sin(ry) * 0.05, y - 0.2, z + Math.cos(ry) * 0.05, ry), '', p.photo ? () => ctx.showPhoto(p.photo, '') : null, 5.5);
   };
   for (const k in spots) spots[k].forEach((s, i) => { if (used[k][i]) hang(used[k][i], s, k === 'special'); else if (k !== 'special') decor(s[0], s[1], s[2], s[3], s[4] * 0.95, s[4] * 0.78); });
   await pause(0.68, 'waking up the T. rex…');
@@ -160,7 +161,7 @@ export async function createMuseum(ctx) {
   const allPosts = [...posts], rope = ([x0, z0], [x1, z1]) => { const p = []; for (let i = 0; i <= 8; i++) { const k = i / 8; p.push([x0 + (x1 - x0) * k, 0.9 - 0.2 * Math.sin(k * Math.PI), z0 + (z1 - z0) * k]); } S.add(Q.red, tube(p, 0.024, 18, 8)); };
   for (const s of [0, 6]) for (let i = 0; i < 5; i++) rope(posts[s + i], posts[s + i + 1]); rope(posts[0], posts[12]); rope(posts[12], posts[6]); rope(posts[5], posts[13]); rope(posts[13], posts[11]);
   // reading stands, like the ones in the picture
-  const stand = (x, z, ry, text) => { const g = new THREE.Group(), b = new Batch(); b.add(M.iron, box(0.6, 0.015, 0.45), 0, 0.01, 0); for (const s of [-0.12, 0.12]) b.add(M.iron, cyl(0.016, 0.016, 0.95, 10), s, 0.48, 0); b.add(M.black, box(0.78, 0.02, 0.5), 0, 0.98, 0.02, 0.6); g.add(b.build()); const p = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.46).rotateX(-Math.PI / 2), std({ map: drawTex(740, 460, (k, W, H2) => { k.fillStyle = '#f4eee0'; k.fillRect(0, 0, W, H2); const [head, ...more] = String(text).split('\n'); k.fillStyle = '#2c3a4e'; k.textAlign = 'center'; fit(k, head, W / 2, 110, W - 80, 60, SERIF, 1.1, 130); k.fillStyle = '#a8833f'; k.fillRect(W / 2 - 80, 170, 160, 4); k.fillStyle = '#4a4238'; fit(k, more.join('\n'), W / 2, 305, W - 90, 40, SERIF, 1.35, 230); }), roughness: 0.6 })); p.position.set(0, 0.992, 0.027); p.rotation.x = 0.6; g.add(p); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g); circles.push([x, z, 0.3]); usable(hitbox(0.9, 0.8, 0.7, x, 0.9, z, ry), 'click to read', () => ctx.showNote(text), 3.2); };
+  const stand = (x, z, ry, text) => { const g = new THREE.Group(), b = new Batch(); b.add(M.iron, box(0.6, 0.015, 0.45), 0, 0.01, 0); for (const s of [-0.12, 0.12]) b.add(M.iron, cyl(0.016, 0.016, 0.95, 10), s, 0.48, 0); b.add(M.black, box(0.78, 0.02, 0.5), 0, 0.98, 0.02, 0.6); g.add(b.build()); const p = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.46).rotateX(-Math.PI / 2), std({ map: drawTex(740, 460, (k, W, H2) => { k.fillStyle = '#f4eee0'; k.fillRect(0, 0, W, H2); const [head, ...more] = String(text).split('\n'); k.fillStyle = '#2c3a4e'; k.textAlign = 'center'; fit(k, head, W / 2, 110, W - 80, 60, SERIF, 1.1, 130); k.fillStyle = '#a8833f'; k.fillRect(W / 2 - 80, 170, 160, 4); k.fillStyle = '#4a4238'; fit(k, more.join('\n'), W / 2, 305, W - 90, 40, SERIF, 1.35, 230); }), roughness: 0.6 })); p.position.set(0, 0.992, 0.027); p.rotation.x = 0.6; g.add(p); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g); circles.push([x, z, 0.3]); notes.add(text, V(x, 1.22, z), 0.4, { above: true }); };
   stand(1.5, 8.9, 0.12, content.museum?.sign || 'Tyrannosaurus rex'); stand(-4.6, 11.8, 0.5, 'The great hall\nlook up'); stand(11.2, -7.2, 0.7, 'Triceratops\nshown just as she was found,\nasleep in the sand for 66 million years'); stand(-10.6, -13.4, 2.2, 'The sculpture room\nplease don’t touch the horse');
   const leather = new Batch(); leather.add(M.black, soft(0.75, 0.16, 2.3, 0.05), 0, 0.42, 0); for (let i = -2; i <= 2; i++) leather.add(M.black, cyl(0.012, 0.012, 0.004, 10), 0, 0.502, i * 0.42); for (const s of [-1, 1]) { leather.add(M.steel, box(0.6, 0.03, 0.05), 0, 0.02, s * 0.85); for (const e of [-0.28, 0.28]) leather.add(M.steel, box(0.04, 0.34, 0.05), e, 0.18, s * 0.85); }
   const benches = [[0, 14.6], [0, -13.2]]; for (const [x, z] of benches) { S.merge(leather, at(x, 0, z)); block(x - 0.4, x + 0.4, z - 1.2, z + 1.2); }

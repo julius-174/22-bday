@@ -4,6 +4,7 @@
 // =====================================================================
 import * as THREE from 'three';
 import { createDoorScene } from './hill-door.js';
+import { noteCard, fontReady } from './notes.js';
 import { createLand } from './land.js';
 import { SETTINGS } from '../settings.js';
 
@@ -791,9 +792,9 @@ function buildDoor(room, angle, ctx) {
   // the little paper note stuck on the door
   const noteText = (ctx.content.doorNotes || {})[room.id] || '';
   if (noteText) {
-    const note = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.5), std({ map: textTex(noteText, { w: 400, h: 320, bg: '#fff6b8', fg: '#3d3420', font: noteFont, size: 34, border: null }), roughness: 0.9 }));
-    note.position.set(-0.12, 1.55, 0.05); note.rotation.z = rr(-0.08, 0.08); g.add(note);
-    usable(note, () => 'click to read the note', () => ctx.showNote(noteText), 4);
+    // pinned to the door, as big as its text needs, so it can be read just by walking up
+    const card = noteCard(noteText, { maxW: 1.0, maxH: 1.55, minW: 0.5, shape: 0.9, size: 1.45 }), note = new THREE.Mesh(new THREE.PlaneGeometry(card.w, card.h), std({ map: card.map, transparent: true, roughness: 0.9, emissive: '#ffffff', emissiveMap: card.map, emissiveIntensity: 0.25 }));
+    note.position.set(-0.08, Math.max(1.55, 0.45 + card.h / 2), 0.06); note.rotation.z = rr(-0.03, 0.03); g.add(note);
   }
   // a small stone step
   const step = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.18, 0.9), stone); step.position.set(0, 0.0, 0.5); step.receiveShadow = true; g.add(step);
@@ -957,7 +958,7 @@ function noGrass(x, z) {
 // =====================================================================
 export async function createHill(ctx) {
   renderer = ctx.renderer; camera = ctx.camera;
-  await loadTextures(ctx.progress);
+  await loadTextures(ctx.progress); await fontReady;
   const steps = [
     ['the sky', () => { makeCanvasTextures(); makeWoodTex(); skyDome = buildSky(); }],
     ['the plains', () => { buildTerrain(); waterMat = buildWater(); }],

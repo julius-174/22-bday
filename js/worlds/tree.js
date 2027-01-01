@@ -248,7 +248,7 @@ export async function createTree(ctx) {
     if (ph.photo) {
       const im = new Image(); im.onload = () => { const k = Math.min(1, 900 / Math.max(im.width, im.height)); show(canvasTex(Math.round(im.width * k), Math.round(im.height * k), (g, w, h) => g.drawImage(im, 0, 0, w, h))); shape(im.width / im.height); };
       im.onerror = () => { console.warn(`wishing tree: couldn't load "${ph.photo}" — check the file name in content.js`); show(placeholderTex(i + 1)); }; im.src = ph.photo;
-      for (const q of [pic, back]) usable(q, () => 'click to see the photo bigger', () => ctx.showPhoto(ph.photo, ''));
+      for (const q of [pic, back]) usable(q, () => '', () => ctx.showPhoto(ph.photo, ''));
     } else show(placeholderTex(ph.n || i + 1));
     const phase = rr(0, 6.28);
     hangs.push({ sway, noteMesh: noteG, nb, phase });
