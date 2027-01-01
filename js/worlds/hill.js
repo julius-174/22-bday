@@ -1,6 +1,6 @@
 // =====================================================================
 //  THE HILL: the sky, the land far below, the summit with its grass,
-//  the ring of six doors, the decorated path and the main door.
+//  the ring of five doors, the decorated path and the main door.
 // =====================================================================
 import * as THREE from 'three';
 import { createDoorScene } from './hill-door.js';
@@ -712,7 +712,7 @@ function updateSpecks(t) {
 let waterMat, skyDome;
 
 // =====================================================================
-//  the doors: six in a ring, a decorated path, and the main door
+//  the doors: five in a ring, a decorated path, and the main door
 // =====================================================================
 const DOOR_RING = 13;          // radius of the ring of doors
 const MAIN_DOOR_Z = -36;       // the main door stands at the end of the path, by the edge
@@ -901,7 +901,7 @@ function buildMainDoor(ctx) {
   const night = new THREE.Mesh(new THREE.ShapeGeometry(archShape(W, H), 24), new THREE.MeshBasicMaterial({ map: starTex, fog: false }));
   const nuv = night.geometry.attributes.uv; for (let i = 0; i < nuv.count; i++) nuv.setXY(i, nuv.getX(i) / W + 0.5, nuv.getY(i) / H);
   night.position.z = -0.3; g.add(night);
-  // six keyholes in an arc above the doors, one for each room's key
+  // the keyholes in an arc above the doors, one for each room's key
   const holes = [];
   ctx.rooms.forEach((room, i) => {
     const a = Math.PI * (0.82 - i * 0.64 / (ctx.rooms.length - 1)) - 0.25 * 0;

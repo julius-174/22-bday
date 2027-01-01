@@ -64,12 +64,11 @@ export const SETTINGS = {
   lightSpecks: 320,
 };
 
-// the six doors in the ring, in order around the circle
+// the five doors in the ring, in order around the circle
 export const ROOMS = [
   { id: 'cafe', name: 'Café', color: '#b5653c' },
   { id: 'museum', name: 'Museum', color: '#5d6f8a' },
   { id: 'mandir', name: 'Mandir', color: '#c98a2c' },
-  { id: 'cinema', name: 'Cinema', color: '#8a2f3a' },
   { id: 'tree', name: 'Wishing tree', color: '#4f7a4a' },
   { id: 'club', name: 'Club', color: '#5b3a8a' },
 ];

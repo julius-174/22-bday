@@ -12,7 +12,7 @@ import { SETTINGS, ROOMS } from './settings.js';
 import { CONTENT } from '../content.js';
 
 // which file builds each world. A world's code and models are only fetched when they are needed
-const BUILDERS = { hill: ['hill', 'createHill'], balcony: ['balcony', 'createBalcony'], tree: ['tree', 'createTree'], cafe: ['cafe', 'createCafe'], museum: ['museum', 'createMuseum'], mandir: ['mandir', 'createMandir'], cinema: ['cinema', 'createCinema'], club: ['club', 'createClub'] };
+const BUILDERS = { hill: ['hill', 'createHill'], balcony: ['balcony', 'createBalcony'], tree: ['tree', 'createTree'], cafe: ['cafe', 'createCafe'], museum: ['museum', 'createMuseum'], mandir: ['mandir', 'createMandir'], club: ['club', 'createClub'] };
 
 const $ = id => document.getElementById(id);
 
@@ -204,7 +204,7 @@ function putAway(w) {
   });
 }
 // while you walk on the hill, the other worlds' files are quietly fetched, one at a time
-const FILES = { cafe: 'cafe', museum: 'museum', mandir: 'mandir', cinema: 'cinema', club: 'club', balcony: 'balcony' };
+const FILES = { cafe: 'cafe', museum: 'museum', mandir: 'mandir', club: 'club', balcony: 'balcony' };
 async function fetchAhead() { for (const f of Object.values(FILES)) { while (busy || !started || landing > 0) await wait(1500); await fetch(`models/${f}.glb`, { priority: 'low' }).then(r => r.arrayBuffer()).catch(() => {}); await wait(400); } }
 
 async function goTo(name) {
@@ -217,7 +217,7 @@ async function goTo(name) {
   $('loading').classList.add('show'); setLoading(0.05, name === 'hill' ? 'back to the hill…' : 'opening the door…');
   await wait(600);
   const w = await buildWorld(name); song = CONTENT.music?.[name] || w.ownSong;
-  const left = world; enterWorld(w, from); if (left && left !== w) putAway(left); music.keep([CONTENT.music?.hill, song, name === 'cinema' && CONTENT.cinema?.film, name === 'balcony' && CONTENT.balcony?.song]);
+  const left = world; enterWorld(w, from); if (left && left !== w) putAway(left); music.keep([CONTENT.music?.hill, song, name === 'balcony' && CONTENT.balcony?.song]);
   if (music.paused) music.toggle(true);
   music.play(song);    // fades in as you arrive, and loops for as long as you stay
   setLoading(1);
